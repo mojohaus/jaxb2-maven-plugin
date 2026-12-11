@@ -120,7 +120,7 @@
 
     <!-- JAXB tooling versions -->
     <jaxb.version>4.0.9</jaxb.version>
-    <jakarta.xml.bind-api.version>4.0.5</jakarta.xml.bind-api.version>
+    <jakarta.xml.bind-api.version>4.0.6</jakarta.xml.bind-api.version>
     <stax-ex.version>2.1.0</stax-ex.version>
     <qdox.version>2.2.0</qdox.version>
     <asm.version>9.11.1</asm.version>
