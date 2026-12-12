@@ -3,6 +3,7 @@ package org.codehaus.mojo.jaxb2.shared;
 import java.io.File;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -416,7 +417,7 @@ class FileSystemUtilitiesTest {
 
         // Act
         final String normalizedPath = dirUrl.toURI().normalize().toURL().getPath();
-        final String decoded = URLDecoder.decode(normalizedPath, "UTF-8");
+        final String decoded = URLDecoder.decode(normalizedPath, StandardCharsets.UTF_8);
 
         // Assert
         assertTrue(normalizedPath.endsWith("file%20with%20spaces.txt"));

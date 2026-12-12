@@ -619,7 +619,7 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
         // Add the (generated) outputDirectory to the Resources.
         final Resource outputDirectoryResource = new Resource();
         outputDirectoryResource.setDirectory(getOutputDirectory().getAbsolutePath());
-        outputDirectoryResource.setIncludes(Collections.singletonList("**/" + episodeFile.getName()));
+        outputDirectoryResource.setIncludes(List.of("**/" + episodeFile.getName()));
         this.addResource(outputDirectoryResource);
 
         // All Done.

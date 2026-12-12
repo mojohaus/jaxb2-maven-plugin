@@ -3,7 +3,6 @@ package org.codehaus.mojo.jaxb2.shared.filters;
 import java.io.File;
 import java.io.FileFilter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -67,8 +66,8 @@ class PackageFilterInclusionTest {
                 PatternFileFilter.createIncludeFilterList(log, excludeFilenamePattern);
 
         // Act
-        final List<File> sourceFiles = FileSystemUtilities.resolveRecursively(
-                Collections.singletonList(srcMainJavaDir), excludedFilesIdentifierFilter, log);
+        final List<File> sourceFiles =
+                FileSystemUtilities.resolveRecursively(List.of(srcMainJavaDir), excludedFilesIdentifierFilter, log);
         final SortedMap<String, File> path2FileMap = mapFiles(sourceFiles);
 
         // Assert
@@ -98,8 +97,8 @@ class PackageFilterInclusionTest {
         });
         includeFilter.initialize(log);
 
-        final List<File> allSourceFiles = FileSystemUtilities.resolveRecursively(
-                Collections.singletonList(srcMainJavaDir), new ArrayList<>(), log);
+        final List<File> allSourceFiles =
+                FileSystemUtilities.resolveRecursively(List.of(srcMainJavaDir), new ArrayList<>(), log);
 
         // Act
         final List<File> result = FileSystemUtilities.filterFiles(allSourceFiles, includeFilter, log);

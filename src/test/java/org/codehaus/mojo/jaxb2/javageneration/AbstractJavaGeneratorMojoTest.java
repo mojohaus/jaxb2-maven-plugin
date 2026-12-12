@@ -23,7 +23,6 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import org.apache.maven.model.Resource;
@@ -41,8 +40,8 @@ class AbstractJavaGeneratorMojoTest {
 
     private static class TestableJavaGeneratorMojo extends AbstractJavaGeneratorMojo {
         private File outputDirectory;
-        private List<URL> sources = Collections.emptyList();
-        private List<File> xjbFiles = Collections.emptyList();
+        private List<URL> sources = List.of();
+        private List<File> xjbFiles = List.of();
 
         TestableJavaGeneratorMojo() {
             this.sourceType = SourceContentType.XmlSchema;
@@ -95,7 +94,7 @@ class AbstractJavaGeneratorMojoTest {
 
         @Override
         protected List<String> getClasspath() {
-            return Collections.emptyList();
+            return List.of();
         }
 
         @Override
@@ -115,7 +114,7 @@ class AbstractJavaGeneratorMojoTest {
         mojo.setOutputDirectory(new File(tempDir, "output"));
         final File fakeSchema = new File(tempDir, "schema.xsd");
         assertTrue(fakeSchema.createNewFile());
-        mojo.setSources(Collections.singletonList(createFileUrl(fakeSchema)));
+        mojo.setSources(List.of(createFileUrl(fakeSchema)));
     }
 
     @Test
@@ -186,7 +185,7 @@ class AbstractJavaGeneratorMojoTest {
         final File sourceFile = new File(tempDir, "regen-schema.xsd");
         assertTrue(sourceFile.createNewFile());
         sourceFile.setLastModified(1000L);
-        mojo.setSources(Collections.singletonList(createFileUrl(sourceFile)));
+        mojo.setSources(List.of(createFileUrl(sourceFile)));
 
         final File staleFile = mojo.getStaleFlagFile();
         assertTrue(staleFile.createNewFile());

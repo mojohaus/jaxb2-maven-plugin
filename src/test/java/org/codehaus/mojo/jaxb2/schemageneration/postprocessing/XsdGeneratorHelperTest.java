@@ -14,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.CodeSource;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -226,11 +225,10 @@ class XsdGeneratorHelperTest {
         Files.write(schemaFile.toPath(), schemaXml.getBytes(StandardCharsets.UTF_8));
 
         final Map<String, SimpleNamespaceResolver> resolverMap =
-                Collections.singletonMap(schemaFile.getName(), new SimpleNamespaceResolver(schemaFile));
+                Map.of(schemaFile.getName(), new SimpleNamespaceResolver(schemaFile));
 
         // The configured toPrefix is identical to the prefix already used within the generated schema.
-        final List<TransformSchema> transformSchemas =
-                Collections.singletonList(new TransformSchema(namespaceUri, "tns", null));
+        final List<TransformSchema> transformSchemas = List.of(new TransformSchema(namespaceUri, "tns", null));
 
         // Act
         XsdGeneratorHelper.replaceNamespacePrefixes(
@@ -273,7 +271,7 @@ class XsdGeneratorHelperTest {
         Files.write(schemaFile.toPath(), schemaXml.getBytes(StandardCharsets.UTF_8));
 
         final Map<String, SimpleNamespaceResolver> resolverMap =
-                Collections.singletonMap(schemaFile.getName(), new SimpleNamespaceResolver(schemaFile));
+                Map.of(schemaFile.getName(), new SimpleNamespaceResolver(schemaFile));
 
         // Act
         XsdGeneratorHelper.qualifyUnprefixedElementReferences(
@@ -310,10 +308,9 @@ class XsdGeneratorHelperTest {
         Files.write(schemaFile.toPath(), schemaXml.getBytes(StandardCharsets.UTF_8));
 
         final Map<String, SimpleNamespaceResolver> resolverMap =
-                Collections.singletonMap(schemaFile.getName(), new SimpleNamespaceResolver(schemaFile));
+                Map.of(schemaFile.getName(), new SimpleNamespaceResolver(schemaFile));
 
-        final List<TransformSchema> transformSchemas =
-                Collections.singletonList(new TransformSchema(namespaceUri, "vh", null));
+        final List<TransformSchema> transformSchemas = List.of(new TransformSchema(namespaceUri, "vh", null));
 
         // Act: 1. Qualify unprefixed element refs
         XsdGeneratorHelper.qualifyUnprefixedElementReferences(
@@ -350,7 +347,7 @@ class XsdGeneratorHelperTest {
         assertTrue(parentDir.exists() && parentDir.isDirectory());
 
         final List<Filter<File>> excludeFilesMatching = new ArrayList<>();
-        excludeFilesMatching.add(new PatternFileFilter(Collections.singletonList("\\.xsd")));
+        excludeFilesMatching.add(new PatternFileFilter(List.of("\\.xsd")));
         Filters.initialize(log, excludeFilesMatching);
 
         final List<File> allSourceFiles = FileSystemUtilities.filterFiles(
@@ -410,7 +407,7 @@ class XsdGeneratorHelperTest {
         assertTrue(parentDir.exists() && parentDir.isDirectory());
 
         final List<Filter<File>> excludeFilesMatching = new ArrayList<>();
-        excludeFilesMatching.add(new PatternFileFilter(Collections.singletonList("\\.xsd")));
+        excludeFilesMatching.add(new PatternFileFilter(List.of("\\.xsd")));
         Filters.initialize(log, excludeFilesMatching);
 
         final List<File> allSourceFiles = FileSystemUtilities.filterFiles(

@@ -4,6 +4,7 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.codehaus.mojo.jaxb2.PropertyResources;
@@ -98,10 +99,8 @@ class DomHelperTest {
         final FieldLocation fieldLocation =
                 new FieldLocation("com.example", "DummyRequest_v1", null, "requestData", null);
 
-        assertEquals(
-                classLocation, DomHelper.getClassLocation(complexType, java.util.Collections.singleton(classLocation)));
-        assertEquals(
-                fieldLocation, DomHelper.getFieldLocation(element, java.util.Collections.singleton(fieldLocation)));
+        assertEquals(classLocation, DomHelper.getClassLocation(complexType, Set.of(classLocation)));
+        assertEquals(fieldLocation, DomHelper.getFieldLocation(element, Set.of(fieldLocation)));
     }
 
     //

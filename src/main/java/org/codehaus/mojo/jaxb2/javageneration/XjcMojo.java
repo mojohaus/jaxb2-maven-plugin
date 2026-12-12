@@ -432,7 +432,7 @@ public class XjcMojo extends AbstractJavaGeneratorMojo {
         }
 
         if ((episodes == null || episodes.isEmpty()) && !useDependenciesAsEpisodes) {
-            episodeBindings = Collections.emptyList();
+            episodeBindings = List.of();
             return episodeBindings;
         }
 

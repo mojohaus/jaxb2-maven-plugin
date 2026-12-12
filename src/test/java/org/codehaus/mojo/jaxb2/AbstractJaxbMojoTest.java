@@ -20,6 +20,7 @@ package org.codehaus.mojo.jaxb2;
  */
 
 import java.io.File;
+import java.util.List;
 
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
@@ -71,12 +72,12 @@ class AbstractJaxbMojoTest {
 
         @Override
         protected java.util.List<String> getClasspath() {
-            return java.util.Collections.emptyList();
+            return List.of();
         }
 
         @Override
         protected java.util.List<java.net.URL> getSources() {
-            return java.util.Collections.emptyList();
+            return List.of();
         }
 
         @Override

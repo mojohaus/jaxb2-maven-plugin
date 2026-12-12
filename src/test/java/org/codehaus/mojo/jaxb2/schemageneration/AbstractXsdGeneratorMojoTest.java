@@ -23,7 +23,6 @@ import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -45,7 +44,7 @@ class AbstractXsdGeneratorMojoTest {
 
     private static class TestableXsdGeneratorMojo extends AbstractXsdGeneratorMojo {
         private File outputDirectory;
-        private List<URL> sources = Collections.emptyList();
+        private List<URL> sources = List.of();
 
         void setOutputDirectory(final File outputDirectory) {
             this.outputDirectory = outputDirectory;
@@ -89,7 +88,7 @@ class AbstractXsdGeneratorMojoTest {
 
         @Override
         protected List<String> getClasspath() {
-            return Collections.emptyList();
+            return List.of();
         }
 
         @Override
@@ -97,7 +96,7 @@ class AbstractXsdGeneratorMojoTest {
 
         @Override
         protected List<URL> getCompiledClassNames() {
-            return Collections.emptyList();
+            return List.of();
         }
 
         File getStaleFlagFile() {
@@ -147,7 +146,7 @@ class AbstractXsdGeneratorMojoTest {
         final File sourceFile = new File(tempDir, "Source.java");
         assertTrue(sourceFile.createNewFile());
         sourceFile.setLastModified(1000L);
-        mojo.setSources(Collections.singletonList(createFileUrl(sourceFile)));
+        mojo.setSources(List.of(createFileUrl(sourceFile)));
 
         final File staleFile = mojo.getStaleFlagFile();
         assertTrue(staleFile.createNewFile());
