@@ -19,7 +19,6 @@ package org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc;
  * under the License.
  */
 
-import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -52,6 +51,6 @@ class XsdAnnotationProcessorWithUnderscoreTest extends AbstractSourceCodeAwareNo
 
     @Override
     protected List<Class<?>> getJaxbAnnotatedClassesForJaxbContext() {
-        return Collections.singletonList(DummyRequest_v1.class);
+        return List.of(DummyRequest_v1.class);
     }
 }

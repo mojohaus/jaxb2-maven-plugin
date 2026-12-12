@@ -334,7 +334,7 @@ class JavaDocExtractorTest {
         final String processMethodPath = "basic.NodeProcessor#process(org.w3c.dom.Node)";
 
         final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
-        final List<File> sourceDirs = Collections.singletonList(javaDocBasicDir);
+        final List<File> sourceDirs = List.of(javaDocBasicDir);
         final List<File> sourceFiles = FileSystemUtilities.resolveRecursively(sourceDirs, null, log);
 
         // Act
@@ -424,7 +424,7 @@ class JavaDocExtractorTest {
 
         JavaDocExtractor extractor = new JavaDocExtractor(log);
         extractor.setEncoding("UTF-8");
-        extractor.addSourceFiles(Collections.singletonList(javaFile));
+        extractor.addSourceFiles(List.of(javaFile));
 
         // Act
         SearchableDocumentation result = extractor.process();
@@ -491,7 +491,7 @@ class JavaDocExtractorTest {
 
         JavaDocExtractor extractor = new JavaDocExtractor(log);
         extractor.setEncoding("UTF-8");
-        extractor.addSourceFiles(Collections.singletonList(javaFile));
+        extractor.addSourceFiles(List.of(javaFile));
 
         // Act
         SearchableDocumentation result = extractor.process();
@@ -520,7 +520,7 @@ class JavaDocExtractorTest {
 
         JavaDocExtractor extractor = new JavaDocExtractor(log);
         extractor.setEncoding("UTF-8");
-        extractor.addSourceFiles(Collections.singletonList(javaFile));
+        extractor.addSourceFiles(List.of(javaFile));
 
         // Act
         SearchableDocumentation result = extractor.process();
@@ -603,7 +603,7 @@ class JavaDocExtractorTest {
 
         // Exclude any ".xsd" files found within the source directory files given
         final List<Filter<File>> excludeFilesMatching = new ArrayList<>();
-        excludeFilesMatching.add(new PatternFileFilter(Collections.singletonList("\\.xsd")));
+        excludeFilesMatching.add(new PatternFileFilter(List.of("\\.xsd")));
         Filters.initialize(log, excludeFilesMatching);
 
         // Find all normal Files not being ".xsd" files below the supplied sourceDirs
