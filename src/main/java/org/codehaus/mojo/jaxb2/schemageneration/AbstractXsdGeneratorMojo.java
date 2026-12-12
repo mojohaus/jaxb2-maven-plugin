@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -938,7 +939,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
         // Sort the source paths and place them first in the argument array
         final ArrayList<String> toReturn = new ArrayList<>(className2SourcePath.values());
-        Collections.sort(toReturn);
+        toReturn.sort(Comparator.naturalOrder());
 
         // All Done.
         return toReturn;

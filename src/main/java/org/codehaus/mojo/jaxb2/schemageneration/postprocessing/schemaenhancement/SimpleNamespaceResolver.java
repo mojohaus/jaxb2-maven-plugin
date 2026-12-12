@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -121,7 +122,7 @@ public class SimpleNamespaceResolver implements NamespaceContext {
 
         final Set<String> prefixes = uri2Prefixes.get(namespaceURI);
         return prefixes == null
-                ? Collections.<String>emptyList().iterator()
+                ? List.<String>of().iterator()
                 : Collections.unmodifiableSet(prefixes).iterator();
     }
 

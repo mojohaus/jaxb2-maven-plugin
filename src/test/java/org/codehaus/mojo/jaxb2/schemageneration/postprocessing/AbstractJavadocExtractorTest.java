@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import org.codehaus.mojo.jaxb2.BufferingLog;
@@ -42,7 +41,7 @@ public abstract class AbstractJavadocExtractorTest {
         extractor = new JavaDocExtractor(log);
 
         javaSourceExcludeFilter = new ArrayList<>();
-        javaSourceExcludeFilter.add(new PatternFileFilter(Collections.singletonList("\\.java"), false));
+        javaSourceExcludeFilter.add(new PatternFileFilter(List.of("\\.java"), false));
     }
 
     /**

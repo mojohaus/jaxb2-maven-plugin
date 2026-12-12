@@ -23,7 +23,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 
 import org.apache.maven.artifact.DefaultArtifact;
@@ -208,7 +209,7 @@ class MavenUriCatalogResolverTest {
         Files.write(originalCatalog.toPath(), content.getBytes(StandardCharsets.UTF_8));
 
         final MavenUriCatalogResolver resolver =
-                new MavenUriCatalogResolver(null, null, Collections.emptyList(), new SystemStreamLog());
+                new MavenUriCatalogResolver(null, null, List.of(), new SystemStreamLog());
 
         final File result = resolver.resolve(originalCatalog, resolvedCatalog);
 
@@ -234,8 +235,8 @@ class MavenUriCatalogResolverTest {
         Files.write(originalCatalog.toPath(), content.getBytes(StandardCharsets.UTF_8));
 
         final MavenUriCatalogResolver resolver =
-                new MavenUriCatalogResolver(null, null, Collections.emptyList(), new SystemStreamLog());
-        resolver.setProjectArtifacts(Collections.singleton(artifact));
+                new MavenUriCatalogResolver(null, null, List.of(), new SystemStreamLog());
+        resolver.setProjectArtifacts(Set.of(artifact));
 
         final File result = resolver.resolve(originalCatalog, resolvedCatalog);
 
@@ -259,8 +260,8 @@ class MavenUriCatalogResolverTest {
         Files.write(originalCatalog.toPath(), content.getBytes(StandardCharsets.UTF_8));
 
         final MavenUriCatalogResolver resolver =
-                new MavenUriCatalogResolver(null, null, Collections.emptyList(), new SystemStreamLog());
-        resolver.setProjectArtifacts(Collections.emptySet());
+                new MavenUriCatalogResolver(null, null, List.of(), new SystemStreamLog());
+        resolver.setProjectArtifacts(Set.of());
 
         final MojoExecutionException ex =
                 assertThrows(MojoExecutionException.class, () -> resolver.resolve(originalCatalog, resolvedCatalog));
