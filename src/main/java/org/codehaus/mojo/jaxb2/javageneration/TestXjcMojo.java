@@ -102,7 +102,7 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
      * <pre>
      *     <code>
      *         final List&lt;Filter&lt;File&gt;&gt; xjbTemp = new ArrayList&lt;Filter&lt;File&gt;&gt;();
-     *         xjbTemp.addAll(AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS);
+     *         xjbTemp.addAll(AbstractJaxbMojo.STANDARD_BINDING_EXCLUDE_FILTERS);
      *         xjbTemp.add(new PatternFileFilter(Arrays.asList("\\.xsd"), true));
      *         STANDARD_TEST_XJB_EXCLUDE_FILTERS = Collections.unmodifiableList(xjbTemp);
      *     </code>
@@ -114,7 +114,7 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
 
     static {
         final List<Filter<File>> xjbTemp = new ArrayList<>();
-        xjbTemp.addAll(AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS);
+        xjbTemp.addAll(AbstractJaxbMojo.STANDARD_BINDING_EXCLUDE_FILTERS);
         xjbTemp.add(new PatternFileFilter(Arrays.asList("\\.xsd"), true));
         STANDARD_TEST_XJB_EXCLUDE_FILTERS = Collections.unmodifiableList(xjbTemp);
 

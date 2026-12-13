@@ -118,6 +118,12 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
      */
     public static final List<Filter<File>> STANDARD_EXCLUDE_FILTERS;
 
+    /**
+     * <p>Standard exclude Filters for JAXB binding (XJB) sources: the {@link #STANDARD_EXCLUDE_FILTERS} without the
+     * {@code \\.xml} pattern, since binding files are often named {@code *.xml}.</p>
+     */
+    public static final List<Filter<File>> STANDARD_BINDING_EXCLUDE_FILTERS;
+
     private static final List<String> RELEVANT_GROUPIDS = Arrays.asList("com.sun.xml.bind", "jakarta.xml.bind");
     private static final String OWN_ARTIFACT_ID = "jaxb2-maven-plugin";
     private static final String SYSTEM_FILE_ENCODING_PROPERTY = "file.encoding";
@@ -126,6 +132,8 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
     // pattern has to be anchored to the last path segment; otherwise it also matches every file below a
     // directory whose name happens to contain "readme".
     private static final String[] STANDARD_EXCLUDE_SUFFIXES = {"[/\\\\]README[^/\\\\]*", "\\.xml", "\\.txt"};
+    // JAXB binding files may be named *.xml, so the binding (XJB) sources keep them.
+    private static final String[] STANDARD_BINDING_EXCLUDE_SUFFIXES = {"[/\\\\]README[^/\\\\]*", "\\.txt"};
     private static final String[] STANDARD_PRELOADED_CLASSES = {
         "com.sun.tools.xjc.addon.episode.package-info",
         "com.sun.tools.xjc.reader.xmlschema.bindinfo.package-info",
@@ -135,11 +143,9 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
         "org.glassfish.jaxb.runtime.v2.schemagen.xmlschema.package-info"
     };
 
-    static {
-
-        // The standard exclude filters contain simple, exclude pattern filters.
+    private static List<Filter<File>> createStandardExcludeFilters(final String[] excludeSuffixes) {
         final List<Filter<File>> tmp = new ArrayList<>();
-        tmp.add(new PatternFileFilter(Arrays.asList(STANDARD_EXCLUDE_SUFFIXES), true));
+        tmp.add(new PatternFileFilter(Arrays.asList(excludeSuffixes), true));
         tmp.add(new FileFilterAdapter(new FileFilter() {
             @Override
             public boolean accept(final File aFileOrDir) {
@@ -155,9 +161,14 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
                 return name.startsWith(".") || (aFileOrDir.isDirectory() && name.equals("CVS"));
             }
         }));
+        return Collections.unmodifiableList(tmp);
+    }
 
-        // Make STANDARD_EXCLUDE_FILTERS be unmodifiable.
-        STANDARD_EXCLUDE_FILTERS = Collections.unmodifiableList(tmp);
+    static {
+
+        // The standard exclude filters contain simple, exclude pattern filters.
+        STANDARD_EXCLUDE_FILTERS = createStandardExcludeFilters(STANDARD_EXCLUDE_SUFFIXES);
+        STANDARD_BINDING_EXCLUDE_FILTERS = createStandardExcludeFilters(STANDARD_BINDING_EXCLUDE_SUFFIXES);
 
         // TODO: These are hardcoded. Move to overridable using a system property?
         // Preload relevant package-info classes to work around MNG-6506.
