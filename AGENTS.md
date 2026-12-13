@@ -53,9 +53,6 @@ The XJC and Schemagen tools are not taken from the JDK; they come in as the `jax
   anything other than `true` or `null`, so a trailing `list.each { }` fails the test; use a `for`
   loop.
 
-- `xjc-with-explicit-locale` is excluded in the POM because it needs a locale setup that is no
-  longer dynamic. Adding it back needs a fix, not just removing the exclude.
-
 ## Continuous integration
 
 - `.github/workflows/maven.yml` calls the MojoHaus `maven-verify.yml` workflow in `mojohaus/.github`.
