@@ -122,7 +122,7 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
     private static final String OWN_ARTIFACT_ID = "jaxb2-maven-plugin";
     private static final String SYSTEM_FILE_ENCODING_PROPERTY = "file.encoding";
     // The patterns are matched against the full path of each candidate file, prefixed with
-    // PatternFileFilter.PATTERN_LETTER_DIGIT_PUNCT. Since \p{Punct} includes the file separators, the README
+    // PatternFileFilter.DEFAULT_PATTERN_PREFIX. Since that prefix also matches the file separators, the README
     // pattern has to be anchored to the last path segment; otherwise it also matches every file below a
     // directory whose name happens to contain "readme".
     private static final String[] STANDARD_EXCLUDE_SUFFIXES = {"[/\\\\]README[^/\\\\]*", "\\.xml", "\\.txt"};

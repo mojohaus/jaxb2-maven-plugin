@@ -311,7 +311,7 @@ methods in the PatternFileFilter JavaDoc). Two of the commonly used configuratio
 1. *patternPrefix*: Java Regular Expressions can be rather lengthy, and frequently have similar structure with the
    difference only being the last part. The `patternPrefix` property contains a string to prepend to all patterns to
    yield the final java regexp pattern - and unless overridden, the default pattern prefix is
-   `(\p{javaLetterOrDigit}|\p{Punct})+`. In the configuration snippet below, the patternPrefix is set to `*` instead.
+   `.+`. In the configuration snippet below, the patternPrefix is set to `*` instead.
    Therefore, the regular expression used to match Files with in the example shown below is `.*Bar\.java`.
 2. *converter*: Java Regular Expressions compare and match Strings to Patterns. However, each candidate supplied to
    the PatternFileFiler is a `java.io.File` object, and we must therefore somehow convert the File to a String before
@@ -438,16 +438,16 @@ removing all files identified by the two PatternFileFilters:
         |        Processes nulls: [false]
         |        Accept on match: [true]
         |        3 regularExpressions ...
-        |         [0/3]: (\p{javaLetterOrDigit}|\p{Punct})+[/\\]README[^/\\]*
-        |         [1/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.xml
-        |         [2/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.txt
+        |         [0/3]: .+[/\\]README[^/\\]*
+        |         [1/3]: .+\.xml
+        |         [2/3]: .+\.txt
         | [2/2]: Filter [PatternFileFilter]
         |        Processes nulls: [false]
         |        Accept on match: [true]
         |        3 regularExpressions ...
-        |         [0/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.xjb
-        |         [1/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.xsd
-        |         [2/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.properties
+        |         [0/3]: .+\.xjb
+        |         [1/3]: .+\.xsd
+        |         [2/3]: .+\.properties
         |
         | 1 Standard Directories:
         | [1/1]: /Users/lj/Development/Projects/Codehaus/github_jaxb2_plugin/target/it/schemagen-main/src/main/java

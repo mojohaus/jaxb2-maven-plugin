@@ -455,14 +455,14 @@ removing all files identified by the two PatternFileFilters:
         |        Processes nulls: [false]
         |        Accept on match: [true]
         |        3 regularExpressions ...
-        |         [0/3]: (\p{javaLetterOrDigit}|\p{Punct})+[/\\]README[^/\\]*
-        |         [1/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.xml
-        |         [2/3]: (\p{javaLetterOrDigit}|\p{Punct})+\.txt
+        |         [0/3]: .+[/\\]README[^/\\]*
+        |         [1/3]: .+\.xml
+        |         [2/3]: .+\.txt
         | [2/2]: Filter [PatternFileFilter]
         |        Processes nulls: [false]
         |        Accept on match: [true]
         |        1 regularExpressions ...
-        |         [0/1]: (\p{javaLetterOrDigit}|\p{Punct})+\.xjb
+        |         [0/1]: .+\.xjb
         |
         | 1 Standard Directories:
         | [1/1]: src/main/xsd

@@ -72,6 +72,14 @@ class StandardExcludeFiltersTest {
         assertFalse(isExcluded("src/main/xsd/schema.xsd"));
     }
 
+    @Test
+    void validateExclusionOnPathsWithSpaces() throws Exception {
+        assertTrue(isExcluded("my project/src/main/xsd/binding.xml"));
+        assertTrue(isExcluded("src/main/xsd/release notes.txt"));
+        assertTrue(isExcluded("my project/src/main/xsd/README"));
+        assertFalse(isExcluded("my project/src/main/xsd/schema.xsd"));
+    }
+
     //
     // Private helpers
     //

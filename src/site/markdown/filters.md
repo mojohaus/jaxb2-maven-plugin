@@ -96,11 +96,11 @@ But ... wait a second. If the patterns supplied in the configuration snippet abo
 path of the file `/some/path/to/src/main/xsd/blah.xsd`, the pattern specification above is clearly not sufficient.
 The PatternFileFilter must prepend some other string to create a Pattern able to match the given file path.
 The string prepended to the supplied patterns is given by the configuration property `patternPrefix`, which defaults
-to the value `(\\p{javaLetterOrDigit}|\\p{Punct})+`. Therefore, each pattern string in the configuration above is
+to the value `.+`. Therefore, each pattern string in the configuration above is
 prepended to yield the two effective patterns:
 
-1. `(\\p{javaLetterOrDigit}|\\p{Punct})+\.xsd`, and
-2. `(\\p{javaLetterOrDigit}|\\p{Punct})+\.foo`
+1. `.+\.xsd`, and
+2. `.+\.foo`
 
 These two patterns are sufficient for matching the fully qualified path of the file
 `/some/path/to/src/main/xsd/blah.xsd`. For clarity, the effective pattern string used to compile the Patterns for
@@ -115,8 +115,8 @@ Note the two resulting regular expressions used by the PatternFileFilter:
     |        Processes nulls: [false]
     |        Accept on match: [true]
     |        2 regularExpressions ...
-    |         [0/2]: (\p{javaLetterOrDigit}|\p{Punct})+\.xsd
-    |         [1/2]: (\p{javaLetterOrDigit}|\p{Punct})+\.foo
+    |         [0/2]: .+\.xsd
+    |         [1/2]: .+\.foo
     |
     | 1 Standard Directories:
     | [1/1]: src/main/xsd

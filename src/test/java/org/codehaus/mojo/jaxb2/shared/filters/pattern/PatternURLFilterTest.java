@@ -71,7 +71,7 @@ class PatternURLFilterTest extends AbstractPatternFilterTest {
         // Assemble
         final String urlProtocol = "file";
         final List<String> txtFileSuffixExclusion =
-                Arrays.asList(urlProtocol + ":/" + PatternFileFilter.PATTERN_LETTER_DIGIT_PUNCT + "\\.txt");
+                Arrays.asList(urlProtocol + ":/" + PatternFileFilter.DEFAULT_PATTERN_PREFIX + "\\.txt");
         final PatternURLFilter unitUnderTest = new PatternURLFilter(txtFileSuffixExclusion);
         unitUnderTest.setAcceptCandidateOnPatternMatch(false);
         unitUnderTest.initialize(log);
