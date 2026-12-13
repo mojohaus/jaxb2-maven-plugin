@@ -64,6 +64,9 @@ println "\nValidating output directory content"
 println "====================================="
 
 validateExistingFile(new File(outputDir, 'schema1.xsd'), 1)
+def outputXml = new XmlSlurper().parse(new File(outputDir, 'schema1.xsd'))
+assert 1 == outputXml.complexType.size()
+assert 'foo' == outputXml.complexType[0].@name.text()
 validateExistingFile(new File(classesDir, 'META-INF/JAXB/episode_schemagen.xjb'), 2)
 validateNonexistentFile(new File(outputDir, 'se/west/gnat/Foo.class'), 3)
 validateNonexistentDirectory(new File(basedir, 'target/generated-test-resources/schemagen/'), 4)

@@ -431,10 +431,6 @@
                 <aether.remoteRepositoryFilter.prefixes.basedir>${settings.localRepository}/.meta</aether.remoteRepositoryFilter.prefixes.basedir>
               </properties>
               <settingsFile>src/it/settings.xml</settingsFile>
-              <pomExcludes>
-                <!-- disable this IT as it requires a specific locale setup which is not dynamic anymore -->
-                <pomExclude>xjc-with-explicit-locale/**</pomExclude>
-              </pomExcludes>
               <goals>
                 <goal>clean</goal>
                 <goal>test-compile</goal>
