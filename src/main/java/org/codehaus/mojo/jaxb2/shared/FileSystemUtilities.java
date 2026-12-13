@@ -708,10 +708,12 @@ public final class FileSystemUtilities {
         // When no filters are supplied...
         // [Include Operation]: all files will be rejected
         // [Exclude Operation]: all files will be included
+        // Otherwise, an include operation keeps a file that at least one filter matches,
+        // and an exclude operation drops a file that at least one filter matches.
         //
         final boolean noFilters = fileFilters == null || fileFilters.isEmpty();
         final boolean addFile = excludeFilterOperation
-                ? noFilters || Filters.rejectAtLeastOnce(current, fileFilters)
+                ? noFilters || Filters.noFilterMatches(current, fileFilters)
                 : noFilters || Filters.matchAtLeastOnce(current, fileFilters);
         final String logPrefix =
                 (addFile ? "Accepted " : "Rejected ") + (current.isDirectory() ? "directory" : "file") + " [";
