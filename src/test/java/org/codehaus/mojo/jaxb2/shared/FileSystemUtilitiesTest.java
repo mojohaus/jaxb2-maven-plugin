@@ -1,8 +1,10 @@
 package org.codehaus.mojo.jaxb2.shared;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.TreeMap;
 import org.codehaus.mojo.jaxb2.AbstractJaxbMojo;
 import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.PropertyResources;
+import org.codehaus.mojo.jaxb2.javageneration.XjcMojo;
 import org.codehaus.mojo.jaxb2.shared.filters.Filter;
 import org.codehaus.mojo.jaxb2.shared.filters.Filters;
 import org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter;
@@ -230,6 +233,53 @@ class FileSystemUtilitiesTest {
         }
         assertEquals(1, result.size());
         assertEquals("someFile.log", result.get(0).getName());
+    }
+
+    @Test
+    void validateStandardSourceExclusionsApplyWithinDirectories(@TempDir File xsdDir) throws IOException {
+
+        // Assemble
+        final File schema = touch(xsdDir, "schema.xsd");
+        touch(xsdDir, "README.md");
+        touch(xsdDir, "notes.txt");
+        touch(xsdDir, "catalog.xml");
+        touch(xsdDir, "bindings.xjb");
+        touch(new File(xsdDir, "nested"), "more-notes.txt");
+
+        final List<Filter<File>> excludeFilters = XjcMojo.STANDARD_SOURCE_EXCLUDE_FILTERS;
+        Filters.initialize(log, excludeFilters);
+
+        // Act
+        final List<File> result = FileSystemUtilities.resolveRecursively(Arrays.asList(xsdDir), excludeFilters, log);
+
+        // Assert: a file is excluded when any of the filters matches it
+        assertEquals(Arrays.asList(schema), result);
+    }
+
+    @Test
+    void validateStandardXjbExclusionsKeepXmlBindings(@TempDir File xjbDir) throws IOException {
+
+        // Assemble
+        final File xjb = touch(xjbDir, "bindings.xjb");
+        final File xml = touch(xjbDir, "bindings.xml");
+        touch(xjbDir, "README.txt");
+        touch(xjbDir, "schema.xsd");
+
+        final List<Filter<File>> excludeFilters = XjcMojo.STANDARD_XJB_EXCLUDE_FILTERS;
+        Filters.initialize(log, excludeFilters);
+
+        // Act
+        final List<File> result = FileSystemUtilities.resolveRecursively(Arrays.asList(xjbDir), excludeFilters, log);
+
+        // Assert
+        assertEquals(2, result.size(), String.valueOf(result));
+        assertTrue(result.contains(xjb));
+        assertTrue(result.contains(xml));
+    }
+
+    private static File touch(final File directory, final String name) throws IOException {
+        Files.createDirectories(directory.toPath());
+        return Files.createFile(new File(directory, name).toPath()).toFile();
     }
 
     @Test
