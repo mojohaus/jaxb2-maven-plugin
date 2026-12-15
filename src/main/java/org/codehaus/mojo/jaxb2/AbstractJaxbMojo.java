@@ -54,7 +54,7 @@ import org.codehaus.mojo.jaxb2.shared.filters.pattern.FileFilterAdapter;
 import org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter;
 import org.codehaus.mojo.jaxb2.shared.version.DependencyInfo;
 import org.codehaus.mojo.jaxb2.shared.version.DependsFileParser;
-import org.sonatype.plexus.build.incremental.BuildContext;
+import org.codehaus.plexus.build.BuildContext;
 
 /**
  * Abstract Mojo which collects common infrastructure, required and needed
