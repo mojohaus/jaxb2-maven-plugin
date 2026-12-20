@@ -156,11 +156,14 @@ For a fuller example of configuring a PatternFileFilter, refer to the
 
 ## Using a file that the standard filters exclude
 
-A file is excluded when any of the configured filters matches it. When you configure an exclude filter
-parameter, such as `xjcSourceExcludeFilters`, your list replaces the standard filters completely. To use a file
-that a standard pattern excludes, such as an XSD named `orders.xml`, configure the standard patterns you want to
-keep and leave out the one that matches the file. The configuration below keeps the standard XJC source patterns
-except `\.xml`:
+The filters apply to the files found within source directories. A file you list by name in the sources, such as
+`<source>src/main/xsd/orders.xml</source>`, is always used, even when a filter matches it.
+
+To use every file that a pattern excludes within a directory, replace the filters instead. A file is excluded
+when any of the configured filters matches it, and when you configure an exclude filter parameter, such as
+`xjcSourceExcludeFilters`, your list replaces the standard filters completely. Configure the standard patterns
+you want to keep and leave out the one that matches the files. The configuration below keeps the standard XJC
+source patterns except `\.xml`:
 
         <xjcSourceExcludeFilters>
             <filter implementation="org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter">

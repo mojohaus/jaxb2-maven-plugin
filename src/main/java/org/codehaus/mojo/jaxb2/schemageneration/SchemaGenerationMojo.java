@@ -147,6 +147,8 @@ public class SchemaGenerationMojo extends AbstractXsdGeneratorMojo {
      * <p>Note that inner workings of the Dependency Injection mechanism used by Maven Plugins (i.e. the DI from
      * the Plexus container) requires that the full class name to the Filter implementation should be supplied for
      * each filter, as is illustrated in the sample above. This is true also if you implement custom Filters.</p>
+     * <p>A file listed by name in {@code sources} is always used, even when one of these Filters matches it;
+     * the Filters apply to the files found within the source directories.</p>
      *
      * @see #STANDARD_SOURCE_EXCLUDE_FILTERS
      * @see org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter

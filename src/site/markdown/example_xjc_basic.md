@@ -239,7 +239,8 @@ Files found (using a recursive search) within the sources elements are read and 
 only if they are **not** matched by any xjcSourceExcludeFilters. Therefore, the configuration below
 should include `src/main/some/other/xsds/aFile.txt` as an XSD source,
 but exclude `src/main/some/other/xsds/thisIsASource.xsd` due to the pattern definition
-`<pattern>\.xsd</pattern>`. (For a full explanation of filters, please refer to the
+`<pattern>\.xsd</pattern>`. A file named directly in the sources is always used, so
+`src/main/foo/gnat.xsd` is included even though the same pattern matches it. (For a full explanation of filters, please refer to the
 [Filters](./filters.html) documentation).
 
 

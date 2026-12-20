@@ -204,6 +204,8 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
      *         &lt;/configuration>
      *     </code>
      * </pre>
+     * <p>A file listed by name in {@code testSources} is always used, even when one of these Filters matches it;
+     * the Filters apply to the files found within the source directories.</p>
      *
      * @see #STANDARD_TEST_SOURCE_EXCLUDE_FILTERS
      * @see org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter
@@ -232,6 +234,8 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
      *         &lt;/testXjbExcludeFilters>
      *     </code>
      * </pre>
+     * <p>A file listed by name in {@code testXjbSources} is always used, even when one of these Filters matches it;
+     * the Filters apply to the files found within the source directories.</p>
      *
      * @see #STANDARD_TEST_XJB_EXCLUDE_FILTERS
      * @see org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter

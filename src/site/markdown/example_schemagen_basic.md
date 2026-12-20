@@ -195,6 +195,9 @@ The standard behavior can be overridden by the following elements:
 3. `testSources` - replace `getProject().getTestCompileSourceRoots()` as the files or directories
     containing JAXB-annotated source files for the test-scope compilation
 4. `testSchemaSourceExcludeFilters` - Replace the default test-scope exclusion filters with a custom suite of Filters. 
+
+The exclusion filters apply to the files found within source directories; a file listed by name in `sources` or
+`testSources` is always used.
    
 These configuration options are illustrated within the examples below. 
 Also, feel free to investigate the integration tests of the plugin itself.
