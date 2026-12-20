@@ -20,6 +20,8 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 
@@ -261,11 +263,17 @@ class AbstractJavaGeneratorMojoTest {
         // Each source is passed as the path of its file: URL, or as that URL when the path is not ASCII.
         assertEquals(
                 List.of(
-                        new File(plain.toURI().normalize().toURL().toURI()).getPath(),
+                        expectedSourceArgument(plain),
                         nonAscii.toURI().normalize().toURL().toURI().toASCIIString(),
-                        new File(withDots.toURI().normalize().toURL().toURI()).getPath()),
+                        expectedSourceArgument(withDots)),
                 arguments.subList(arguments.size() - 3, arguments.size()));
         assertFalse(arguments.get(arguments.size() - 1).contains(".."));
+    }
+
+    private static String expectedSourceArgument(final File source) throws Exception {
+        final URI uri = source.toURI().normalize().toURL().toURI();
+        final String path = new File(uri).getPath();
+        return StandardCharsets.US_ASCII.newEncoder().canEncode(path) ? path : uri.toASCIIString();
     }
 
     /**
