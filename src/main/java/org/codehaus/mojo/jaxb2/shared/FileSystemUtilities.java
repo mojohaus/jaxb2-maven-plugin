@@ -355,7 +355,8 @@ public final class FileSystemUtilities {
     /**
      * Filters files found either in the sources paths (or in the standardDirectory if no explicit sources are given),
      * and retrieves a List holding those files that do not match any of the supplied Java Regular Expression
-     * excludePatterns.
+     * excludePatterns. A source that is a file is always included; the excludePatterns apply to files found within
+     * source directories.
      *
      * @param baseDir             The non-null basedir Directory.
      * @param sources             The sources which should be either absolute or relative (to the given baseDir)
@@ -367,8 +368,8 @@ public final class FileSystemUtilities {
      *                            "xsdSources" or "xjbSources".
      * @param excludeFilters      An optional List of Filters used to identify files which should be excluded from
      *                            the result.
-     * @return All files under the supplied sources (or standardDirectory, if no explicit sources are given) which
-     * do not match the supplied Java Regular excludePatterns.
+     * @return The files given in the sources, plus all files under the supplied source directories (or under the
+     * standardDirectory, if no explicit sources are given) which do not match the supplied excludeFilters.
      */
     @SuppressWarnings("CheckStyle")
     public static List<File> filterFiles(
@@ -426,8 +427,18 @@ public final class FileSystemUtilities {
             log.debug(" ... End [" + size + " existing " + fileTypeDescription + "]");
         }
 
+        // A file named in the sources is used as given; the exclude filters apply to files found in directories.
+        final List<File> toReturn = new ArrayList<>();
+        for (File current : existingSources) {
+            if (EXISTING_FILE.accept(current)) {
+                toReturn.add(current);
+            } else {
+                toReturn.addAll(FileSystemUtilities.resolveRecursively(List.of(current), excludeFilters, log));
+            }
+        }
+
         // All Done.
-        return FileSystemUtilities.resolveRecursively(existingSources, excludeFilters, log);
+        return toReturn;
     }
 
     /**

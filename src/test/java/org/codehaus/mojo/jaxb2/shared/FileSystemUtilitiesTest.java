@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import org.codehaus.mojo.jaxb2.AbstractJaxbMojo;
 import org.codehaus.mojo.jaxb2.BufferingLog;
@@ -386,7 +387,7 @@ class FileSystemUtilitiesTest {
     }
 
     @Test
-    void validateFilterFilesWithSuppliedSourcesAndExcludePatterns() {
+    void validateFilterFilesKeepsExplicitlyNamedFilesMatchedByExcludePatterns() {
 
         // Assemble
         final BufferingLog log = new BufferingLog(BufferingLog.LogLevel.DEBUG);
@@ -400,11 +401,34 @@ class FileSystemUtilitiesTest {
         final List<File> result = FileSystemUtilities.filterFiles(
                 basedir, sources, "filefilter/exclusion", log, "testFiles", excludeTextFiles);
 
-        // Assert
-        assertEquals(1, result.size());
+        // Assert: both files were named explicitly, so the pattern matching TextFile.txt does not drop it.
+        assertEquals(
+                Arrays.asList("AnXmlFile.xml", "TextFile.txt"),
+                result.stream().map(File::getName).collect(Collectors.toList()));
+    }
 
-        final File theFile = result.get(0);
-        assertEquals("AnXmlFile.xml", theFile.getName());
+    @Test
+    void validateFilterFilesAppliesExcludeFiltersOnlyWithinSourceDirectories(@TempDir final File basedir)
+            throws IOException {
+
+        // Assemble
+        final BufferingLog log = new BufferingLog(BufferingLog.LogLevel.DEBUG);
+        final File schemaDir = new File(basedir, "src/main/xsd");
+        assertTrue(schemaDir.mkdirs());
+        for (String name : Arrays.asList("address.xsd", "orders.xml", "notes.txt", "README.md")) {
+            assertTrue(new File(schemaDir, name).createNewFile());
+        }
+        final List<String> sources = Arrays.asList("src/main/xsd", "src/main/xsd/orders.xml");
+
+        // Act
+        final List<File> result = FileSystemUtilities.filterFiles(
+                basedir, sources, "src/main/xsd", log, "sources", AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS);
+
+        // Assert: the standard filters still drop orders.xml, notes.txt and README.md found in the directory,
+        // while orders.xml is used because it is listed by name.
+        assertEquals(
+                Arrays.asList("address.xsd", "orders.xml"),
+                result.stream().map(File::getName).sorted().collect(Collectors.toList()));
     }
 
     @Test
