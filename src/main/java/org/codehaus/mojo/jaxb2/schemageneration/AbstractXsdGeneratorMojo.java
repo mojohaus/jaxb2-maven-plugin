@@ -774,13 +774,11 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
         };
 
         try (StandardJavaFileManager fileManager = compiler.getStandardFileManager(listener, null, null)) {
+            // Like QDox, use the platform encoding when none is given.
+            final List<String> options =
+                    encoding == null ? Arrays.asList("-proc:none") : Arrays.asList("-encoding", encoding, "-proc:none");
             final JavacTask task = (JavacTask) compiler.getTask(
-                    null,
-                    fileManager,
-                    listener,
-                    Arrays.asList("-encoding", encoding, "-proc:none"),
-                    null,
-                    fileManager.getJavaFileObjects(source));
+                    null, fileManager, listener, options, null, fileManager.getJavaFileObjects(source));
 
             CompilationUnitTree result = null;
             for (CompilationUnitTree unit : task.parse()) {
