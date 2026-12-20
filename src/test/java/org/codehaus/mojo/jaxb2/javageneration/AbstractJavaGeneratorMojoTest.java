@@ -22,8 +22,10 @@ package org.codehaus.mojo.jaxb2.javageneration;
 import java.io.File;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.apache.maven.model.Resource;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -274,6 +276,24 @@ class AbstractJavaGeneratorMojoTest {
         final URI uri = source.toURI().normalize().toURL().toURI();
         final String path = new File(uri).getPath();
         return StandardCharsets.US_ASCII.newEncoder().canEncode(path) ? path : uri.toASCIIString();
+    }
+
+    @Test
+    void validateSourceXsdsAreCopiedUnderTheirOwnNames(@TempDir final File tempDir) throws Exception {
+        final File withSpace = new File(tempDir, "with space.xsd");
+        final File nonAscii = new File(tempDir, "\u00e6\u00f8\u00e5.xsd");
+        Files.writeString(withSpace.toPath(), "<schema-with-space/>");
+        Files.writeString(nonAscii.toPath(), "<schema-non-ascii/>");
+        mojo.setSources(List.of(withSpace, nonAscii));
+        final File target = new File(tempDir, "classes/META-INF/xsd");
+
+        mojo.copySourceXsds(target);
+
+        assertEquals(
+                List.of("with space.xsd", "\u00e6\u00f8\u00e5.xsd"),
+                Arrays.asList(target.list()).stream().sorted().collect(Collectors.toList()));
+        assertEquals("<schema-with-space/>", Files.readString(new File(target, "with space.xsd").toPath()));
+        assertEquals("<schema-non-ascii/>", Files.readString(new File(target, "\u00e6\u00f8\u00e5.xsd").toPath()));
     }
 
     /**
