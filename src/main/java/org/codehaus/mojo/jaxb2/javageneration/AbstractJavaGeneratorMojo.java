@@ -20,6 +20,7 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -543,23 +544,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
 
                 final String buildOutputDirectory = getProject().getBuild().getOutputDirectory();
                 final File targetXsdDirectory = new File(buildOutputDirectory, xsdPathWithinArtifact);
-                Files.createDirectories(targetXsdDirectory.toPath());
-
-                for (File current : getSources()) {
-
-                    // The name is taken from the file's URL, as it always was: a space in it is copied as %20.
-                    final String fileName =
-                            new File(FileSystemUtilities.getUrlFor(current).getPath()).getName();
-
-                    final File targetFile = new File(targetXsdDirectory, fileName);
-                    if (targetFile.exists()) {
-
-                        // TODO: Should we throw an exception here instead?
-                        getLog().warn("File [" + FileSystemUtilities.getCanonicalPath(targetFile)
-                                + "] already exists. Not copying XSD file [" + current.getPath() + "] to it.");
-                    }
-                    Files.copy(current.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                copySourceXsds(targetXsdDirectory);
 
                 // Refresh the BuildContext
                 getBuildContext().refresh(targetXsdDirectory);
@@ -574,6 +559,29 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
 
         // All done.
         return updateStaleFileTimestamp;
+    }
+
+    /**
+     * Copies every source XSD into the supplied directory, keeping its file name.
+     *
+     * @param targetXsdDirectory The directory to copy into; it is created if missing.
+     * @throws IOException if a directory cannot be created or a file cannot be copied.
+     */
+    void copySourceXsds(final File targetXsdDirectory) throws IOException {
+
+        Files.createDirectories(targetXsdDirectory.toPath());
+
+        for (File current : getSources()) {
+
+            final File targetFile = new File(targetXsdDirectory, current.getName());
+            if (targetFile.exists()) {
+
+                // TODO: Should we throw an exception here instead?
+                getLog().warn("File [" + FileSystemUtilities.getCanonicalPath(targetFile)
+                        + "] already exists. Not copying XSD file [" + current.getPath() + "] to it.");
+            }
+            Files.copy(current.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     /**
