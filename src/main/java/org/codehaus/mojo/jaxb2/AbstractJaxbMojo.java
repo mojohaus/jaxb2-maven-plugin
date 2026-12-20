@@ -772,7 +772,9 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
                     "basedir", FileSystemUtilities.getCanonicalPath(getProject().getBasedir()));
 
             for (Map.Entry<Object, Object> current : System.getProperties().entrySet()) {
-                props.put(String.valueOf(current.getKey()), current.getValue());
+                final String key = String.valueOf(current.getKey());
+                // Never print passwords, such as http.proxyPassword, into the build log.
+                props.put(key, key.toLowerCase(Locale.ROOT).contains("password") ? "****" : current.getValue());
             }
             for (Map.Entry<String, Object> current : props.entrySet()) {
                 builder.append("| [")
