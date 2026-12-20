@@ -1,0 +1,21 @@
+path: "basic"
+  location: PackageLocation
+  renamedTo: <null>
+  comment: ""
+path: "basic.NodeProcessor"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Processor/visitor pattern specification for DOM Nodes."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, Mr. Foo"
+  tag "see": "org.w3c.dom.Node"
+path: "basic.NodeProcessor#accept(org.w3c.dom.Node)"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: "Defines if this visitor should process the provided node."
+  tag "param": "aNode The DOM node to process."
+  tag "return": "<code>true</code> if the provided Node should be processed by this NodeProcessor."
+path: "basic.NodeProcessor#process(org.w3c.dom.Node)"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: "Processes the provided DOM Node."
+  tag "param": "aNode The DOM Node to process."

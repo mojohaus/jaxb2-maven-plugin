@@ -1,0 +1,48 @@
+path: "testdata.schemageneration.javadoc.annotated"
+  location: PackageLocation
+  renamedTo: <null>
+  comment: ""
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithFieldAccessTypeName"
+  location: ClassLocation
+  renamedTo: "AnnotatedXmlNameAnnotatedClassWithFieldAccessTypeName"
+  comment: "This is a XmlType and name-switched class using Field access."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithFieldAccessTypeName#annotatedIntegerField"
+  location: FieldLocation
+  renamedTo: "annotatedIntegerField"
+  comment: "This is an integer field."
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithFieldAccessTypeName#annotatedStringField"
+  location: FieldLocation
+  renamedTo: "annotatedStringField"
+  comment: "This is a string field."
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithFieldAccessTypeName#getIntegerField()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithFieldAccessTypeName#getStringField()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithMethodAccessTypeName"
+  location: ClassLocation
+  renamedTo: "AnnotatedXmlNameAnnotatedClassWithMethodAccessTypeName"
+  comment: "This is a XmlType and name-switched class using Method access."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithMethodAccessTypeName#annotatedIntegerMethod()"
+  location: MethodLocation
+  renamedTo: "annotatedIntegerMethod"
+  comment: "Getter for the integerField."
+  tag "return": "the integerField value"
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithMethodAccessTypeName#annotatedStringMethod()"
+  location: MethodLocation
+  renamedTo: "annotatedStringMethod"
+  comment: "Getter for the stringField."
+  tag "return": "the stringField value"
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithMethodAccessTypeName#integerField"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""
+path: "testdata.schemageneration.javadoc.annotated.AnnotatedXmlNameAnnotatedClassWithMethodAccessTypeName#stringField"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""

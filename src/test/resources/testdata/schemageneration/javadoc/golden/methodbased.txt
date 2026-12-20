@@ -1,0 +1,25 @@
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers"
+  location: PackageLocation
+  renamedTo: <null>
+  comment: ""
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Another trivial transport object type for collections."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#foobar()"
+  location: MethodLocation
+  renamedTo: "foobar"
+  comment: "List containing some strings."
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#getIntegerSet()"
+  location: MethodLocation
+  renamedTo: "getIntegerSet"
+  comment: "SortedSet containing Integers."
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#integerSet2"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#strings2"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""

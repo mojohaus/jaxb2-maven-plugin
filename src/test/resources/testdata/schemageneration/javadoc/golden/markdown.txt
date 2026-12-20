@@ -1,0 +1,44 @@
+path: "markdown"
+  location: PackageLocation
+  renamedTo: <null>
+  comment: ""
+path: "markdown.MarkdownDocBean"
+  location: ClassLocation
+  renamedTo: "MarkdownDocBean"
+  comment: "A simple configuration bean demonstrating JDK 23 Markdown documentation comments.\n\nThis class uses `///` style comments (JEP 467) on both the class level\nand individual fields."
+path: "markdown.MarkdownDocBean#enabled"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "Controls whether the feature is enabled.\n\nDefaults to `false`."
+path: "markdown.MarkdownDocBean#getMaxRetries()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "markdown.MarkdownDocBean#getName()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "markdown.MarkdownDocBean#isEnabled()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "markdown.MarkdownDocBean#maxRetries"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "The maximum retry count.\nMust be a positive integer."
+path: "markdown.MarkdownDocBean#name"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "The display name shown to the user."
+path: "markdown.MarkdownDocBean#setEnabled(boolean)"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "markdown.MarkdownDocBean#setMaxRetries(int)"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "markdown.MarkdownDocBean#setName(java.lang.String)"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""

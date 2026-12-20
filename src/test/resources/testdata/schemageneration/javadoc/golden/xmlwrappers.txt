@@ -1,0 +1,46 @@
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers"
+  location: PackageLocation
+  renamedTo: <null>
+  comment: ""
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingFieldAccess"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Trivial transport object type for collections."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingFieldAccess#foobar"
+  location: FieldLocation
+  renamedTo: "foobar"
+  comment: "List containing some strings."
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingFieldAccess#getIntegerSet()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingFieldAccess#getStrings()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingFieldAccess#integerSet"
+  location: FieldLocation
+  renamedTo: "integerSet"
+  comment: "SortedSet containing Integers."
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Another trivial transport object type for collections."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#foobar()"
+  location: MethodLocation
+  renamedTo: "foobar"
+  comment: "List containing some methodStrings."
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#getMethodIntegerSet()"
+  location: MethodLocation
+  renamedTo: "getMethodIntegerSet"
+  comment: "SortedSet containing Integers."
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#methodIntegerSet"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""
+path: "org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.wrappers.ExampleXmlWrapperUsingMethodAccess#methodStrings"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""
