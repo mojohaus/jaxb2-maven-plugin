@@ -634,6 +634,95 @@ class JavaDocExtractorTest {
     }
 
     @Test
+    void validateQualifiedConstantFromTypeWildcardImport(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"ImportedXmlType\";\n" + "}\n",
+                "WildcardTypeUser.java",
+                "package com.example;\n" + "import com.other.*;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = OtherNames.IMPORTED)\n" + "public class WildcardTypeUser {\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.ImportedXmlType");
+        assertNotNull(loc, "Expected a location for com.example.ImportedXmlType in " + result.getPaths());
+        assertEquals("ImportedXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateSingleTypeImportShadowsTypeWildcardImport(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"WildcardXmlType\";\n" + "}\n",
+                "com/single/OtherNames.java",
+                "package com.single;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"SingleXmlType\";\n" + "}\n",
+                "ShadowTypeUser.java",
+                "package com.example;\n" + "import com.other.*;\n" + "import com.single.OtherNames;\n"
+                        + "import jakarta.xml.bind.annotation.XmlType;\n" + "@XmlType(name = OtherNames.IMPORTED)\n"
+                        + "public class ShadowTypeUser {\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.SingleXmlType");
+        assertNotNull(loc, "Expected a location for com.example.SingleXmlType in " + result.getPaths());
+        assertEquals("SingleXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateSamePackageTypeShadowsTypeWildcardImport(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"WildcardXmlType\";\n" + "}\n",
+                "com/example/OtherNames.java",
+                "package com.example;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"SamePackageXmlType\";\n" + "}\n",
+                "SamePackageUser.java",
+                "package com.example;\n" + "import com.other.*;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = OtherNames.IMPORTED)\n" + "public class SamePackageUser {\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.SamePackageXmlType");
+        assertNotNull(loc, "Expected a location for com.example.SamePackageXmlType in " + result.getPaths());
+        assertEquals("SamePackageXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateAmbiguousTypeWildcardImportIsNotResolved(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"OtherXmlType\";\n" + "}\n",
+                "com/more/OtherNames.java",
+                "package com.more;\n" + "public class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"MoreXmlType\";\n" + "}\n",
+                "AmbiguousTypeUser.java",
+                "package com.example;\n" + "import com.other.*;\n" + "import com.more.*;\n"
+                        + "import jakarta.xml.bind.annotation.XmlType;\n" + "@XmlType(name = OtherNames.IMPORTED)\n"
+                        + "public class AmbiguousTypeUser {\n" + "}\n");
+
+        assertNull(result.getLocation("com.example.OtherXmlType"), "Ambiguous type resolved: " + result.getPaths());
+        assertNull(result.getLocation("com.example.MoreXmlType"), "Ambiguous type resolved: " + result.getPaths());
+    }
+
+    @Test
+    void validateNonPublicClassIsNotImportedOnDemand(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "class OtherNames {\n"
+                        + "    public static final String IMPORTED = \"HiddenXmlType\";\n" + "}\n",
+                "HiddenTypeUser.java",
+                "package com.example;\n" + "import com.other.*;\n"
+                        + "import jakarta.xml.bind.annotation.XmlType;\n" + "@XmlType(name = OtherNames.IMPORTED)\n"
+                        + "public class HiddenTypeUser {\n" + "}\n");
+
+        assertNull(result.getLocation("com.example.HiddenXmlType"), "Non-public class resolved: " + result.getPaths());
+    }
+
+    @Test
     void validateConstantFromImportedClassInAnotherPackage(@TempDir File tempDir) throws Exception {
         final SearchableDocumentation result = extract(
                 tempDir,
@@ -774,6 +863,7 @@ class JavaDocExtractorTest {
         final List<File> files = new ArrayList<>();
         for (int i = 0; i < nameAndSource.length; i += 2) {
             final File file = new File(tempDir, nameAndSource[i]);
+            Files.createDirectories(file.toPath().getParent());
             Files.write(file.toPath(), nameAndSource[i + 1].getBytes(StandardCharsets.UTF_8));
             files.add(file);
         }

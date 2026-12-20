@@ -704,6 +704,10 @@ public class JavaDocExtractor {
                             targetClass = c;
                         }
                     }
+                    if (targetClass == null && currentClass.getSource() != null && builder != null) {
+                        targetClass =
+                                typeWildcardImportDeclaring(currentClass.getSource(), className, fieldName, builder);
+                    }
                     if (targetClass == null && builder != null) {
                         final JavaClass c = builder.getClassByName(className);
                         if (c != null && c.getFieldByName(fieldName) != null) {
@@ -789,6 +793,33 @@ public class JavaDocExtractor {
                     .trim();
             final JavaClass c = builder.getClassByName(className);
             if (c != null && isStaticallyImportable(c.getFieldByName(fieldName), c, source)) {
+                if (found != null && !found.getFullyQualifiedName().equals(c.getFullyQualifiedName())) {
+                    return null;
+                }
+                found = c;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Find the class named {@code className} that declares {@code fieldName} among the type wildcard imports
+     * ({@code import some.pkg.*;}) of {@code source}. As in the Java language, single-type imports and classes of the
+     * same package take precedence, so callers try those first; only a public class can be imported on demand from
+     * another package; and a class name that several imported packages declare is ambiguous, so this returns
+     * {@code null} for it.
+     */
+    private static JavaClass typeWildcardImportDeclaring(
+            final JavaSource source, final String className, final String fieldName, final JavaProjectBuilder builder) {
+        JavaClass found = null;
+        for (String current : source.getImports()) {
+            final String imp = current.trim();
+            if (imp.startsWith("static ") || !imp.endsWith(".*")) {
+                continue;
+            }
+            final String packageName = imp.substring(0, imp.length() - ".*".length());
+            final JavaClass c = builder.getClassByName(packageName + "." + className);
+            if (c != null && c.isPublic() && c.getFieldByName(fieldName) != null) {
                 if (found != null && !found.getFullyQualifiedName().equals(c.getFullyQualifiedName())) {
                     return null;
                 }
