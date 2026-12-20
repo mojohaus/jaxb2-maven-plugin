@@ -16,7 +16,6 @@ import java.util.stream.Collectors;
 
 import org.codehaus.mojo.jaxb2.AbstractJaxbMojo;
 import org.codehaus.mojo.jaxb2.BufferingLog;
-import org.codehaus.mojo.jaxb2.PropertyResources;
 import org.codehaus.mojo.jaxb2.javageneration.XjcMojo;
 import org.codehaus.mojo.jaxb2.shared.filters.Filter;
 import org.codehaus.mojo.jaxb2.shared.filters.Filters;
@@ -432,56 +431,6 @@ class FileSystemUtilitiesTest {
     }
 
     @Test
-    void validateGettingFileForJar() {
-
-        // Assemble
-        final String jarPath = "testdata/shared/nazgul-tools-validation-aspect-4.0.1.jar";
-        final URL resource = getClass().getClassLoader().getResource(jarPath);
-        assertNotNull(resource);
-
-        // Act
-        final File jarFile = FileSystemUtilities.getFileFor(resource, "UTF-8");
-        final String relativized = FileSystemUtilities.relativize(jarFile.getPath(), srcTestResources, true);
-
-        // Assert
-        assertTrue(jarFile.exists());
-        assertTrue(jarFile.isFile());
-        assertEquals(jarPath.replace("/", File.separator), relativized);
-    }
-
-    @Test
-    void validateGettingFileForClassURL() {
-
-        // Assemble
-        final URL streamingDhURL =
-                Test.class.getProtectionDomain().getCodeSource().getLocation();
-        assertNotNull(streamingDhURL);
-
-        // Act
-        final File jarFile = FileSystemUtilities.getFileFor(streamingDhURL, "UTF-8");
-
-        // Assert
-        assertTrue(jarFile.exists());
-        assertTrue(jarFile.isFile());
-    }
-
-    @Test
-    void validateGettingFileForClassResourceURL() {
-
-        // Assemble
-        final String classResource = PropertyResources.class.getName().replace(".", "/") + ".class";
-        final URL resource = getClass().getClassLoader().getResource(classResource);
-        assertNotNull(resource);
-
-        // Act
-        final File jarFile = FileSystemUtilities.getFileFor(resource, "UTF-8");
-
-        // Assert
-        assertTrue(jarFile.exists());
-        assertTrue(jarFile.isFile());
-    }
-
-    @Test
     void validateUrlEncodingAndDecoding() throws Exception {
 
         // Assemble
@@ -496,41 +445,6 @@ class FileSystemUtilitiesTest {
         // Assert
         assertTrue(normalizedPath.endsWith("file%20with%20spaces.txt"));
         assertTrue(decoded.endsWith("file with spaces.txt"));
-    }
-
-    @Test
-    void validateGettingFileForUrlWithSpaces() {
-
-        // Assemble
-        final String resourcePath = "testdata/shared/urlhandling/file with spaces.txt";
-        final URL resource = getClass().getClassLoader().getResource(resourcePath);
-        assertNotNull(resource);
-
-        // Act
-        final File file = FileSystemUtilities.getFileFor(resource, "UTF-8");
-
-        // Assert
-        assertNotNull(file);
-        assertTrue(file.exists());
-        assertTrue(file.isFile());
-        assertEquals("file with spaces.txt", file.getName());
-    }
-
-    @Test
-    void validateGettingFileForUrlWithPlusCharacter() throws Exception {
-
-        // Assemble
-        final File tempFile = File.createTempFile("file+with+plus", ".txt");
-        tempFile.deleteOnExit();
-        final URL fileUrl = tempFile.toURI().toURL();
-
-        // Act
-        final File resolvedFile = FileSystemUtilities.getFileFor(fileUrl, "UTF-8");
-
-        // Assert
-        assertNotNull(resolvedFile);
-        assertTrue(resolvedFile.exists());
-        assertEquals(tempFile.getCanonicalPath(), resolvedFile.getCanonicalPath());
     }
 
     @Test

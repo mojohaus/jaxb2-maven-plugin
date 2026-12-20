@@ -20,7 +20,6 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -263,7 +262,7 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<URL> getSources() {
+    protected List<File> getSources() {
 
         final List<Filter<File>> excludePatterns =
                 testSourceExcludeFilters == null ? STANDARD_TEST_SOURCE_EXCLUDE_FILTERS : testSourceExcludeFilters;

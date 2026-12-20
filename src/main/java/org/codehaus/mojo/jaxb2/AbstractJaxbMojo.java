@@ -24,7 +24,6 @@ import javax.inject.Inject;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
-import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -441,13 +440,13 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
     protected abstract boolean performExecution() throws MojoExecutionException, MojoFailureException;
 
     /**
-     * Override this method to acquire a List holding all URLs to the sources which this
+     * Override this method to acquire a List holding all source files which this
      * AbstractJaxbMojo should use to produce its output (XSDs files for AbstractXsdGeneratorMojos and
      * Java Source Code for AbstractJavaGeneratorMojos).
      *
-     * @return A non-null List holding URLs to sources used by this AbstractJaxbMojo to produce its output.
+     * @return A non-null List holding the source files used by this AbstractJaxbMojo to produce its output.
      */
-    protected abstract List<URL> getSources();
+    protected abstract List<File> getSources();
 
     /**
      * Retrieves the directory where the generated files should be written to.

@@ -23,9 +23,6 @@ import javax.tools.ToolProvider;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -276,7 +273,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
             getLog().debug(debugPrefix + " not found. XML Schema (re-)generation required.");
         } else {
 
-            final List<URL> sources = getSources();
+            final List<File> sources = getSources();
 
             if (getLog().isDebugEnabled()) {
                 getLog().debug(debugPrefix + " found. Checking timestamps on source Java "
@@ -284,51 +281,25 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
             }
 
             final long staleFileLastModified = staleFile.lastModified();
-            for (URL current : sources) {
+            for (File current : sources) {
 
-                final URLConnection sourceFileConnection;
-                try {
-                    sourceFileConnection = current.openConnection();
-                    sourceFileConnection.connect();
-                } catch (Exception e) {
+                // An unreadable source cannot be compared with the staleFile.
+                // Re-generate to be on the safe side.
+                if (!current.exists() || (current.isFile() && !current.canRead())) {
 
                     if (getLog().isDebugEnabled()) {
-                        getLog().debug("Could not open a sourceFileConnection to [" + current + "]", e);
+                        getLog().debug("Could not read source [" + current + "]");
                     }
-
-                    // Can't determine if the staleFile is younger than this source.
-                    // Re-generate to be on the safe side.
                     stale = true;
                     break;
                 }
 
-                try {
-                    if (sourceFileConnection.getLastModified() > staleFileLastModified) {
+                if (current.lastModified() > staleFileLastModified) {
 
-                        if (getLog().isDebugEnabled()) {
-                            getLog().debug(current.toString() + " is newer than the stale flag file.");
-                        }
-                        stale = true;
+                    if (getLog().isDebugEnabled()) {
+                        getLog().debug(current + " is newer than the stale flag file.");
                     }
-                } finally {
-                    // Always release the connection to avoid holding open file handles.
-                    // On Windows with JDK 21+, FileURLConnection keeps the file locked unless
-                    // the InputStream is explicitly closed. HttpURLConnection uses disconnect();
-                    // for all other protocols (including file://) we close the input stream to
-                    // release any OS-level file lock held by FileURLConnection on Windows.
-                    if (sourceFileConnection instanceof HttpURLConnection) {
-                        ((HttpURLConnection) sourceFileConnection).disconnect();
-                    } else {
-                        try {
-                            final java.io.InputStream is = sourceFileConnection.getInputStream();
-                            if (is != null) {
-                                is.close();
-                            }
-                        } catch (Exception ignored) {
-                            // If we cannot obtain or close the stream, there is nothing more we
-                            // can do; the stale check has already been performed above.
-                        }
-                    }
+                    stale = true;
                 }
             }
         }
@@ -407,7 +378,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
             // Compile the SchemaGen arguments
             final File episodeFile = getEpisodeFile(episodeFileName);
-            final List<URL> sources = getSources();
+            final List<File> sources = getSources();
 
             File tempEpisodeFile = null;
             File episodeFileToPass = episodeFile;
@@ -495,16 +466,11 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
                         // Resolve the sources
                         final List<File> fileSources = new ArrayList<>();
-                        for (URL current : sources) {
-                            if ("file".equalsIgnoreCase(current.getProtocol())) {
-                                final File toAdd = FileSystemUtilities.getFileFor(current, getEncoding(true));
-                                if (toAdd != null && toAdd.exists()) {
-                                    fileSources.add(toAdd);
-                                } else {
-                                    if (getLog().isWarnEnabled()) {
-                                        getLog().warn("Ignoring URL [" + current + "] as it is a nonexistent file.");
-                                    }
-                                }
+                        for (File current : sources) {
+                            if (current.exists()) {
+                                fileSources.add(current);
+                            } else if (getLog().isWarnEnabled()) {
+                                getLog().warn("Ignoring nonexistent source file [" + current + "].");
                             }
                         }
 
@@ -608,19 +574,19 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
     protected abstract File getWorkDirectory();
 
     /**
-     * Override this method to acquire a List holding all URLs to the SchemaGen Java sources for which this
+     * Override this method to acquire a List holding all SchemaGen Java source files for which this
      * AbstractXsdGeneratorMojo should generate Xml Schema Descriptor files.
      *
-     * @return A non-null List holding URLs to sources for the XSD generation.
+     * @return A non-null List holding the source files for the XSD generation.
      */
     @Override
-    protected abstract List<URL> getSources();
+    protected abstract List<File> getSources();
 
     //
     // Private helpers
     //
 
-    private String[] getSchemaGenArguments(final String classPath, final File episodeFile, final List<URL> sources)
+    private String[] getSchemaGenArguments(final String classPath, final File episodeFile, final List<File> sources)
             throws MojoExecutionException {
 
         final ArgumentBuilder builder = new ArgumentBuilder();
@@ -695,7 +661,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
      * The sources are to be rendered as the final (open-ended) argument to the schemagen execution.
      * @see #getSources()
      */
-    private List<String> getSchemaGeneratorSourceFiles(final List<URL> sources)
+    private List<String> getSchemaGeneratorSourceFiles(final List<File> sources)
             throws IOException, MojoExecutionException {
 
         final SortedMap<String, String> className2SourcePath = new TreeMap<>();
@@ -704,9 +670,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
         final String encoding = getEncoding(true);
 
         // 1) Find/add all sources available in the compilation unit.
-        for (URL current : sources) {
-
-            final File sourceCodeFile = FileSystemUtilities.getFileFor(current, encoding);
+        for (File sourceCodeFile : sources) {
 
             // Calculate the relative path for the current source
             final String relativePath =
@@ -731,7 +695,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
             if (sourceCodeFile.getName().trim().equalsIgnoreCase(PACKAGE_INFO_FILENAME)) {
 
                 // For some reason, QDox requires the package-info.java to be added as a URL instead of a File.
-                builder.addSource(current);
+                builder.addSource(FileSystemUtilities.getUrlFor(sourceCodeFile));
                 final Collection<JavaPackage> packages = builder.getPackages();
                 if (packages.size() != 1) {
                     throw new MojoExecutionException(
@@ -787,7 +751,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
     private void printSchemaGenCommandAndThrowException(
             final String projectBasedirPath,
-            final List<URL> sources,
+            final List<File> sources,
             final String[] schemaGenArguments,
             final int result,
             final Throwable cause)
