@@ -3,8 +3,16 @@
     <xs:element name="exampleEnumHolder" type="tns:exampleEnumHolder"/>
 
     <xs:complexType name="exampleEnumHolder">
+        <xs:annotation>
+            <xs:documentation><![CDATA[Trivial transport object type for Enums with different representations.
+
+(author): <a href="mailto:lj@jguru.se">Lennart J&ouml;relid</a>, jGuru Europe AB]]></xs:documentation>
+        </xs:annotation>
         <xs:sequence>
             <xs:element minOccurs="0" name="coins">
+                <xs:annotation>
+                    <xs:documentation><![CDATA[List containing all AmericanCoin objects.]]></xs:documentation>
+                </xs:annotation>
                 <xs:complexType>
                     <xs:sequence>
                         <xs:element maxOccurs="unbounded" minOccurs="0" name="coin" type="tns:americanCoin"/>
@@ -12,6 +20,9 @@
                 </xs:complexType>
             </xs:element>
             <xs:element minOccurs="0" name="foodPreferences">
+                <xs:annotation>
+                    <xs:documentation><![CDATA[SortedSet containing the FoodPreference objects collected.]]></xs:documentation>
+                </xs:annotation>
                 <xs:complexType>
                     <xs:sequence>
                         <xs:element maxOccurs="unbounded" minOccurs="0" name="preference" type="tns:foodPreference"/>

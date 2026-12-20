@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 /**
  * @author <a href="mailto:lj@jguru.se">Lennart J&ouml;relid</a>, jGuru Europe AB
  */
-class XsdEnumerationAnnotationProcessorTest extends AbstractSourceCodeAwareNodeProcessingTest {
+class XsdAnnotationProcessorExampleEnumHolderTest extends AbstractSourceCodeAwareNodeProcessingTest {
 
     // Shared state
     private JavaDocRenderer renderer = new DefaultJavaDocRenderer();
@@ -30,7 +30,7 @@ class XsdEnumerationAnnotationProcessorTest extends AbstractSourceCodeAwareNodeP
         final Document xsdGeneratedFromClassesInMethod = namespace2DocumentMap.get(SomewhatNamedPerson.NAMESPACE);
         final Node rootNode = xsdGeneratedFromClassesInMethod.getFirstChild();
 
-        final XsdEnumerationAnnotationProcessor unitUnderTest = new XsdEnumerationAnnotationProcessor(docs, renderer);
+        final XsdAnnotationProcessor unitUnderTest = new XsdAnnotationProcessor(docs, renderer);
 
         // Act
         process(rootNode, true, unitUnderTest);

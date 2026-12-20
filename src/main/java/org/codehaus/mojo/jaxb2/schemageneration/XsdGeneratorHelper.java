@@ -51,7 +51,6 @@ import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.NodeProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavaDocRenderer;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.SearchableDocumentation;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.XsdAnnotationProcessor;
-import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.XsdEnumerationAnnotationProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.ChangeFilenameProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.ChangeNamespacePrefixProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.QualifyTargetNamespaceReferencesProcessor;
@@ -228,10 +227,8 @@ public final class XsdGeneratorHelper {
 
         if (!foundFiles.isEmpty()) {
 
-            // Create the processors.
+            // Create the processor.
             final XsdAnnotationProcessor classProcessor = new XsdAnnotationProcessor(docs, renderer);
-            final XsdEnumerationAnnotationProcessor enumProcessor =
-                    new XsdEnumerationAnnotationProcessor(docs, renderer);
 
             for (File current : foundFiles) {
 
