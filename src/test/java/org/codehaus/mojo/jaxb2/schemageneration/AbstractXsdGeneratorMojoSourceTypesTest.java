@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbstractXsdGeneratorMojoSourceTypesTest {
 
@@ -92,5 +94,23 @@ class AbstractXsdGeneratorMojoSourceTypesTest {
         final Path file = write("Broken.java", "package p;\npublic class Broken {\n");
 
         assertThrows(IOException.class, () -> AbstractXsdGeneratorMojo.readTopLevelTypeNames(file, "UTF-8"));
+    }
+
+    @Test
+    void readsTypesWithThePlatformEncodingWhenNoneIsGiven(@TempDir Path tempDir) throws IOException {
+        final Path source = tempDir.resolve("Plain.java");
+        Files.write(source, "package com.example;\npublic class Plain {}\n".getBytes(StandardCharsets.US_ASCII));
+
+        assertEquals(Arrays.asList("com.example.Plain"), AbstractXsdGeneratorMojo.readTopLevelTypeNames(source, null));
+    }
+
+    @Test
+    void rejectsAnUnknownEncodingWithAnIOException(@TempDir Path tempDir) throws IOException {
+        final Path source = tempDir.resolve("Plain.java");
+        Files.write(source, "package com.example;\npublic class Plain {}\n".getBytes(StandardCharsets.US_ASCII));
+
+        final IOException e = assertThrows(
+                IOException.class, () -> AbstractXsdGeneratorMojo.readTopLevelTypeNames(source, "no-such-encoding"));
+        assertTrue(e.getMessage().contains("Plain.java"), e.getMessage());
     }
 }
