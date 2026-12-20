@@ -23,6 +23,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -44,9 +45,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Unit tests for {@link MavenUriCatalogResolver}.
  *
  * <p>These tests cover the {@code maven:} URI pattern matching and the
- * {@link MavenUriCatalogResolver#containsMavenUris(String)} fast-path check.
- * Full end-to-end resolution (Aether artifact lookup) is covered by the integration test
- * {@code xjc-catalog-maven-uri} in {@code src/it/}.</p>
+ * {@link MavenUriCatalogResolver#containsMavenUris(String)} fast-path check, and resolution through a
+ * {@link StubRepositorySystem} that serves local files only. The integration test
+ * {@code xjc-catalog-maven-uri} in {@code src/it/} runs the same resolution inside a real build.</p>
  */
 class MavenUriCatalogResolverTest {
 
@@ -267,5 +268,137 @@ class MavenUriCatalogResolverTest {
                 assertThrows(MojoExecutionException.class, () -> resolver.resolve(originalCatalog, resolvedCatalog));
 
         assertTrue(ex.getMessage().contains("missing-lib"), "Message should mention missing artifact");
+    }
+
+    @Test
+    void resolve_resolvesArtifactWithoutLocalFileThroughRepositorySystem(@TempDir final Path tempDir) throws Exception {
+        final File schemasJar = tempDir.resolve("repo/shared-1.2-sources.jar").toFile();
+        Files.createDirectories(schemasJar.getParentFile().toPath());
+        Files.write(schemasJar.toPath(), "PK dummy zip".getBytes(StandardCharsets.UTF_8));
+        final StubRepositorySystem repositorySystem =
+                new StubRepositorySystem().with("com.example", "shared", schemasJar);
+
+        final File originalCatalog = catalog(
+                tempDir,
+                "\"maven:com.example:shared:jar:sources!/a.xsd\"\n"
+                        + "\"maven:com.example:shared:jar:sources!/a.xsd\"\n");
+        final File resolvedCatalog = tempDir.resolve("catalog-resolved.cat").toFile();
+
+        final MavenUriCatalogResolver resolver =
+                new MavenUriCatalogResolver(repositorySystem.build(), null, List.of(), new SystemStreamLog());
+        resolver.setProjectArtifacts(Set.of(projectArtifact("com.example", "shared", "jar", "sources", null)));
+
+        resolver.resolve(originalCatalog, resolvedCatalog);
+
+        final String expected = "\"jar:" + schemasJar.toURI().toASCIIString() + "!/a.xsd\"\n";
+        assertEquals(expected + expected, Files.readString(resolvedCatalog.toPath()));
+        assertEquals(1, repositorySystem.requests().size(), "Each coordinate is resolved once");
+        final org.eclipse.aether.artifact.Artifact requested =
+                repositorySystem.requests().get(0).getArtifact();
+        assertEquals("sources", requested.getClassifier());
+        assertEquals("1.2", requested.getVersion(), "The version comes from the project's dependency");
+    }
+
+    @Test
+    void resolve_picksTheArtifactWithMatchingTypeAndClassifier(@TempDir final Path tempDir) throws Exception {
+        final File plainJar = tempDir.resolve("shared-1.2.jar").toFile();
+        Files.write(plainJar.toPath(), "PK dummy zip".getBytes(StandardCharsets.UTF_8));
+        final File other = tempDir.resolve("other").toFile();
+        Files.write(other.toPath(), "other".getBytes(StandardCharsets.UTF_8));
+
+        final MavenUriCatalogResolver resolver =
+                new MavenUriCatalogResolver(null, null, List.of(), new SystemStreamLog());
+        resolver.setProjectArtifacts(new LinkedHashSet<>(List.of(
+                projectArtifact("org.other", "shared", "jar", null, other),
+                projectArtifact("com.example", "other", "jar", null, other),
+                projectArtifact("com.example", "shared", "zip", null, other),
+                projectArtifact("com.example", "shared", "jar", "tests", other),
+                projectArtifact("com.example", "shared", "jar", null, plainJar))));
+
+        final File resolvedCatalog = tempDir.resolve("catalog-resolved.cat").toFile();
+        resolver.resolve(catalog(tempDir, "\"maven:com.example:shared:jar!/a.xsd\""), resolvedCatalog);
+
+        assertEquals(
+                "\"jar:" + plainJar.toURI().toASCIIString() + "!/a.xsd\"", Files.readString(resolvedCatalog.toPath()));
+    }
+
+    @Test
+    void resolve_failsWhenArtifactHasNoFileAndNoRepositorySystem(@TempDir final Path tempDir) throws Exception {
+        final MavenUriCatalogResolver resolver =
+                new MavenUriCatalogResolver(null, null, List.of(), new SystemStreamLog());
+        resolver.setProjectArtifacts(Set.of(projectArtifact("com.example", "shared", "jar", null, null)));
+
+        final MojoExecutionException e = assertThrows(
+                MojoExecutionException.class,
+                () -> resolver.resolve(
+                        catalog(tempDir, "\"maven:com.example:shared:jar!/a.xsd\""),
+                        tempDir.resolve("out.cat").toFile()));
+
+        assertTrue(e.getMessage().contains("RepositorySystem is null"), e.getMessage());
+    }
+
+    @Test
+    void resolve_failsWhenRepositorySystemCannotResolve(@TempDir final Path tempDir) throws Exception {
+        final MavenUriCatalogResolver resolver =
+                new MavenUriCatalogResolver(new StubRepositorySystem().build(), null, List.of(), new SystemStreamLog());
+        resolver.setProjectArtifacts(Set.of(projectArtifact("com.example", "shared", "jar", null, null)));
+
+        final MojoExecutionException e = assertThrows(
+                MojoExecutionException.class,
+                () -> resolver.resolve(
+                        catalog(tempDir, "\"maven:com.example:shared:jar!/a.xsd\""),
+                        tempDir.resolve("out.cat").toFile()));
+
+        assertTrue(e.getMessage().contains("Ensure it is declared as a project dependency"), e.getMessage());
+    }
+
+    @Test
+    void resolve_failsWhenResolvedArtifactHasNoFile(@TempDir final Path tempDir) throws Exception {
+        final MavenUriCatalogResolver resolver = new MavenUriCatalogResolver(
+                new StubRepositorySystem().with("com.example", "shared", null).build(),
+                null,
+                List.of(),
+                new SystemStreamLog());
+        resolver.setProjectArtifacts(Set.of(projectArtifact("com.example", "shared", "jar", null, null)));
+
+        final MojoExecutionException e = assertThrows(
+                MojoExecutionException.class,
+                () -> resolver.resolve(
+                        catalog(tempDir, "\"maven:com.example:shared:jar!/a.xsd\""),
+                        tempDir.resolve("out.cat").toFile()));
+
+        assertTrue(e.getMessage().contains("has no readable local file"), e.getMessage());
+    }
+
+    @Test
+    void resolve_failsWhenProjectArtifactsWereNotProvided(@TempDir final Path tempDir) throws Exception {
+        final MavenUriCatalogResolver resolver =
+                new MavenUriCatalogResolver(null, null, List.of(), new SystemStreamLog());
+
+        final MojoExecutionException e = assertThrows(
+                MojoExecutionException.class,
+                () -> resolver.resolve(
+                        catalog(tempDir, "\"maven:com.example:shared:jar!/a.xsd\""),
+                        tempDir.resolve("out.cat").toFile()));
+
+        assertTrue(e.getMessage().contains("Project artifacts have not been provided"), e.getMessage());
+    }
+
+    private static File catalog(final Path tempDir, final String content) throws Exception {
+        final File toReturn = tempDir.resolve("catalog.cat").toFile();
+        Files.write(toReturn.toPath(), content.getBytes(StandardCharsets.UTF_8));
+        return toReturn;
+    }
+
+    private static DefaultArtifact projectArtifact(
+            final String groupId,
+            final String artifactId,
+            final String type,
+            final String classifier,
+            final File file) {
+        final DefaultArtifact toReturn = new DefaultArtifact(
+                groupId, artifactId, "1.2", "compile", type, classifier, new DefaultArtifactHandler(type));
+        toReturn.setFile(file);
+        return toReturn;
     }
 }
