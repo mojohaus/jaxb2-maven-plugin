@@ -200,6 +200,79 @@ class AbstractJavaGeneratorMojoTest {
         assertTrue(mojo.isReGenerationRequired());
     }
 
+    @Test
+    void validateReGenerationRequiredWhenStaleFileIsMissing(@TempDir final File tempDir) throws Exception {
+        final File source = givenUpToDateOutput(tempDir);
+        assertFalse(mojo.isReGenerationRequired());
+
+        assertTrue(mojo.getStaleFlagFile().delete());
+
+        assertTrue(mojo.isReGenerationRequired());
+        assertTrue(source.isFile());
+    }
+
+    @Test
+    void validateReGenerationRequiredWhenSourceIsNewerThanStaleFile(@TempDir final File tempDir) throws Exception {
+        final File source = givenUpToDateOutput(tempDir);
+        assertFalse(mojo.isReGenerationRequired());
+
+        assertTrue(source.setLastModified(3000L));
+
+        assertTrue(mojo.isReGenerationRequired());
+    }
+
+    @Test
+    void validateReGenerationRequiredWhenSourceCannotBeRead(@TempDir final File tempDir) throws Exception {
+        givenUpToDateOutput(tempDir);
+        mojo.setSources(List.of(createFileUrl(new File(tempDir, "deleted.xsd"))));
+
+        assertTrue(mojo.isReGenerationRequired());
+    }
+
+    @Test
+    void validateReGenerationRequiredWhenXjbIsNewerThanStaleFile(@TempDir final File tempDir) throws Exception {
+        givenUpToDateOutput(tempDir);
+        final File olderXjb = new File(tempDir, "older.xjb");
+        final File newerXjb = new File(tempDir, "newer.xjb");
+        assertTrue(olderXjb.createNewFile());
+        assertTrue(newerXjb.createNewFile());
+        assertTrue(olderXjb.setLastModified(1000L));
+        assertTrue(newerXjb.setLastModified(1000L));
+        mojo.setSourceXJBs(List.of(olderXjb, newerXjb));
+        assertFalse(mojo.isReGenerationRequired());
+
+        assertTrue(newerXjb.setLastModified(3000L));
+
+        assertTrue(mojo.isReGenerationRequired());
+    }
+
+    /**
+     * Creates a non-empty output directory, one source last modified at 1000 and a stale file at 2000,
+     * so that no re-generation is required until the test changes one of them.
+     *
+     * @return the source file.
+     */
+    private File givenUpToDateOutput(final File tempDir) throws Exception {
+        final File outDir = new File(tempDir, "up-to-date-output");
+        assertTrue(outDir.mkdirs());
+        assertTrue(new File(outDir, "Generated.java").createNewFile());
+        mojo.setOutputDirectory(outDir);
+
+        final File staleFileDir = new File(tempDir, "up-to-date-stale");
+        assertTrue(staleFileDir.mkdirs());
+        mojo.setStaleFileDirectory(staleFileDir);
+
+        final File source = new File(tempDir, "up-to-date.xsd");
+        assertTrue(source.createNewFile());
+        assertTrue(source.setLastModified(1000L));
+        mojo.setSources(List.of(createFileUrl(source)));
+
+        final File staleFile = mojo.getStaleFlagFile();
+        assertTrue(staleFile.createNewFile());
+        assertTrue(staleFile.setLastModified(2000L));
+        return source;
+    }
+
     private static URL createFileUrl(final File file) throws MalformedURLException {
         return file.toPath().toUri().toURL();
     }
