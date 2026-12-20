@@ -336,151 +336,201 @@ public class JavaDocExtractor {
             }
 
             for (JavaClass currentClass : current.getClasses()) {
+                addClassEntries(dataHolder, packageName, currentClass, false);
+            }
+        }
 
-                // Add the class-level JavaDoc
-                final String simpleClassName = currentClass.getName();
-                final String classXmlName = getAnnotationAttributeValueFrom(
-                        XmlType.class, "name", currentClass.getAnnotations(), currentClass);
-
-                final ClassLocation classLocation = new ClassLocation(packageName, simpleClassName, classXmlName);
-                addEntry(dataHolder, classLocation, currentClass);
-
-                if (log.isDebugEnabled()) {
-                    log.debug("Added class-level JavaDoc for [" + classLocation + "]");
-                }
-
-                for (JavaField currentField : currentClass.getFields()) {
-
-                    final List<JavaAnnotation> currentFieldAnnotations = currentField.getAnnotations();
-                    String annotatedXmlName = null;
-
-                    //
-                    // Is this field a collection, annotated with @XmlElementWrapper?
-                    // If so, the documentation should pertain to the corresponding XML Sequence,
-                    // rather than the individual XML elements.
-                    //
-                    if (hasAnnotation(XmlElementWrapper.class, currentFieldAnnotations)) {
-
-                        // There are 2 cases here:
-                        //
-                        // 1: The XmlElementWrapper is named.
-                        // ==================================
-                        // @XmlElementWrapper(name = "foobar")
-                        // @XmlElement(name = "aString")
-                        // private List<String> strings;
-                        //
-                        // ==> annotatedXmlName == "foobar"
-                        //
-                        // 2: The XmlElementWrapper is not named.
-                        // ======================================
-                        // @XmlElementWrapper
-                        // @XmlElement(name = "anInteger")
-                        // private SortedSet<Integer> integerSet;
-                        //
-                        // ==> annotatedXmlName == "integerSet"
-                        //
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlElementWrapper.class, "name", currentFieldAnnotations, currentClass);
-
-                        if (annotatedXmlName == null || annotatedXmlName.equals(DEFAULT_VALUE)) {
-                            annotatedXmlName = currentField.getName();
-                        }
-                    }
-
-                    // Find the XML name if provided within an annotation.
-                    if (annotatedXmlName == null) {
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlElement.class, "name", currentFieldAnnotations, currentClass);
-                    }
-
-                    if (annotatedXmlName == null) {
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlAttribute.class, "name", currentFieldAnnotations, currentClass);
-                    }
-                    if (annotatedXmlName == null) {
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlEnumValue.class, "value", currentFieldAnnotations, currentClass);
-                    }
-
-                    // Add the field-level JavaDoc
-                    final FieldLocation fieldLocation = new FieldLocation(
-                            packageName, simpleClassName, classXmlName, currentField.getName(), annotatedXmlName);
-
-                    addEntry(dataHolder, fieldLocation, currentField);
-
-                    if (log.isDebugEnabled()) {
-                        log.debug("Added field-level JavaDoc for [" + fieldLocation + "]");
-                    }
-                }
-
-                for (JavaMethod currentMethod : currentClass.getMethods()) {
-
-                    final List<JavaAnnotation> currentMethodAnnotations = currentMethod.getAnnotations();
-                    String annotatedXmlName = null;
-
-                    //
-                    // Is this field a collection, annotated with @XmlElementWrapper?
-                    // If so, the documentation should pertain to the corresponding XML Sequence,
-                    // rather than the individual XML elements.
-                    //
-                    if (hasAnnotation(XmlElementWrapper.class, currentMethodAnnotations)) {
-
-                        // There are 2 cases here:
-                        //
-                        // 1: The XmlElementWrapper is named.
-                        // ==================================
-                        // @XmlElementWrapper(name = "foobar")
-                        // @XmlElement(name = "aString")
-                        // public List<String> getStrings() { ... };
-                        //
-                        // ==> annotatedXmlName == "foobar"
-                        //
-                        // 2: The XmlElementWrapper is not named.
-                        // ======================================
-                        // @XmlElementWrapper
-                        // @XmlElement(name = "anInteger")
-                        // public SortedSet<Integer> getIntegerSet() { ... };
-                        //
-                        // ==> annotatedXmlName == "getIntegerSet"
-                        //
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlElementWrapper.class, "name", currentMethodAnnotations, currentClass);
-
-                        if (annotatedXmlName == null || annotatedXmlName.equals(DEFAULT_VALUE)) {
-                            annotatedXmlName = currentMethod.getName();
-                        }
-                    }
-
-                    // Find the XML name if provided within an annotation.
-                    if (annotatedXmlName == null) {
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlElement.class, "name", currentMethod.getAnnotations(), currentClass);
-                    }
-
-                    if (annotatedXmlName == null) {
-                        annotatedXmlName = getAnnotationAttributeValueFrom(
-                                XmlAttribute.class, "name", currentMethod.getAnnotations(), currentClass);
-                    }
-
-                    // Add the method-level JavaDoc
-                    final MethodLocation location = new MethodLocation(
-                            packageName,
-                            simpleClassName,
-                            classXmlName,
-                            currentMethod.getName(),
-                            annotatedXmlName,
-                            currentMethod.getParameters());
-                    addEntry(dataHolder, location, currentMethod);
-
-                    if (log.isDebugEnabled()) {
-                        log.debug("Added method-level JavaDoc for [" + location + "]");
-                    }
-                }
+        // JAXB names the schema type of a nested class after its simple name, so its JavaDoc is keyed like that
+        // of a top-level class. Nested classes come after all top-level ones and never replace a location that
+        // is already documented, so a nested Line cannot overwrite the JavaDoc of a top-level Line.
+        for (JavaSource current : sources) {
+            final String packageName = current.getPackage().getName();
+            for (JavaClass currentClass : nestedClassesOf(current.getClasses())) {
+                addClassEntries(dataHolder, packageName, currentClass, true);
             }
         }
 
         // All done.
         return new ReadOnlySearchableDocumentation(dataHolder);
+    }
+
+    /**
+     * Adds the JavaDoc of the supplied class and of its fields and methods to the dataHolder.
+     *
+     * @param dataHolder   The map receiving the harvested JavaDoc.
+     * @param packageName  The name of the package holding the class.
+     * @param currentClass The class to harvest JavaDoc from.
+     * @param nested       {@code true} for a nested class, which is skipped if its location is already taken.
+     */
+    private void addClassEntries(
+            final SortedMap<SortableLocation, JavaDocData> dataHolder,
+            final String packageName,
+            final JavaClass currentClass,
+            final boolean nested) {
+
+        // Add the class-level JavaDoc
+        final String simpleClassName = currentClass.getName();
+        final String classXmlName =
+                getAnnotationAttributeValueFrom(XmlType.class, "name", currentClass.getAnnotations(), currentClass);
+
+        final ClassLocation classLocation = new ClassLocation(packageName, simpleClassName, classXmlName);
+        if (nested && dataHolder.containsKey(classLocation)) {
+            if (log.isDebugEnabled()) {
+                log.debug("Skipping JavaDoc of nested class [" + currentClass.getFullyQualifiedName()
+                        + "], as another class already documents [" + classLocation + "]");
+            }
+            return;
+        }
+        addEntry(dataHolder, classLocation, currentClass);
+
+        if (log.isDebugEnabled()) {
+            log.debug("Added class-level JavaDoc for [" + classLocation + "]");
+        }
+
+        for (JavaField currentField : currentClass.getFields()) {
+
+            final List<JavaAnnotation> currentFieldAnnotations = currentField.getAnnotations();
+            String annotatedXmlName = null;
+
+            //
+            // Is this field a collection, annotated with @XmlElementWrapper?
+            // If so, the documentation should pertain to the corresponding XML Sequence,
+            // rather than the individual XML elements.
+            //
+            if (hasAnnotation(XmlElementWrapper.class, currentFieldAnnotations)) {
+
+                // There are 2 cases here:
+                //
+                // 1: The XmlElementWrapper is named.
+                // ==================================
+                // @XmlElementWrapper(name = "foobar")
+                // @XmlElement(name = "aString")
+                // private List<String> strings;
+                //
+                // ==> annotatedXmlName == "foobar"
+                //
+                // 2: The XmlElementWrapper is not named.
+                // ======================================
+                // @XmlElementWrapper
+                // @XmlElement(name = "anInteger")
+                // private SortedSet<Integer> integerSet;
+                //
+                // ==> annotatedXmlName == "integerSet"
+                //
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlElementWrapper.class, "name", currentFieldAnnotations, currentClass);
+
+                if (annotatedXmlName == null || annotatedXmlName.equals(DEFAULT_VALUE)) {
+                    annotatedXmlName = currentField.getName();
+                }
+            }
+
+            // Find the XML name if provided within an annotation.
+            if (annotatedXmlName == null) {
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlElement.class, "name", currentFieldAnnotations, currentClass);
+            }
+
+            if (annotatedXmlName == null) {
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlAttribute.class, "name", currentFieldAnnotations, currentClass);
+            }
+            if (annotatedXmlName == null) {
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlEnumValue.class, "value", currentFieldAnnotations, currentClass);
+            }
+
+            // Add the field-level JavaDoc
+            final FieldLocation fieldLocation = new FieldLocation(
+                    packageName, simpleClassName, classXmlName, currentField.getName(), annotatedXmlName);
+
+            addEntry(dataHolder, fieldLocation, currentField);
+
+            if (log.isDebugEnabled()) {
+                log.debug("Added field-level JavaDoc for [" + fieldLocation + "]");
+            }
+        }
+
+        for (JavaMethod currentMethod : currentClass.getMethods()) {
+
+            final List<JavaAnnotation> currentMethodAnnotations = currentMethod.getAnnotations();
+            String annotatedXmlName = null;
+
+            //
+            // Is this field a collection, annotated with @XmlElementWrapper?
+            // If so, the documentation should pertain to the corresponding XML Sequence,
+            // rather than the individual XML elements.
+            //
+            if (hasAnnotation(XmlElementWrapper.class, currentMethodAnnotations)) {
+
+                // There are 2 cases here:
+                //
+                // 1: The XmlElementWrapper is named.
+                // ==================================
+                // @XmlElementWrapper(name = "foobar")
+                // @XmlElement(name = "aString")
+                // public List<String> getStrings() { ... };
+                //
+                // ==> annotatedXmlName == "foobar"
+                //
+                // 2: The XmlElementWrapper is not named.
+                // ======================================
+                // @XmlElementWrapper
+                // @XmlElement(name = "anInteger")
+                // public SortedSet<Integer> getIntegerSet() { ... };
+                //
+                // ==> annotatedXmlName == "getIntegerSet"
+                //
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlElementWrapper.class, "name", currentMethodAnnotations, currentClass);
+
+                if (annotatedXmlName == null || annotatedXmlName.equals(DEFAULT_VALUE)) {
+                    annotatedXmlName = currentMethod.getName();
+                }
+            }
+
+            // Find the XML name if provided within an annotation.
+            if (annotatedXmlName == null) {
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlElement.class, "name", currentMethod.getAnnotations(), currentClass);
+            }
+
+            if (annotatedXmlName == null) {
+                annotatedXmlName = getAnnotationAttributeValueFrom(
+                        XmlAttribute.class, "name", currentMethod.getAnnotations(), currentClass);
+            }
+
+            // Add the method-level JavaDoc
+            final MethodLocation location = new MethodLocation(
+                    packageName,
+                    simpleClassName,
+                    classXmlName,
+                    currentMethod.getName(),
+                    annotatedXmlName,
+                    currentMethod.getParameters());
+            addEntry(dataHolder, location, currentMethod);
+
+            if (log.isDebugEnabled()) {
+                log.debug("Added method-level JavaDoc for [" + location + "]");
+            }
+        }
+    }
+
+    /**
+     * Lists the nested classes of the supplied classes at every depth, each class followed by its own nested ones.
+     *
+     * @param classes The top-level classes of one source file, or the nested classes of one class.
+     * @return All classes nested within the supplied ones, in declaration order.
+     */
+    private static List<JavaClass> nestedClassesOf(final List<JavaClass> classes) {
+        final List<JavaClass> toReturn = new ArrayList<>();
+        for (JavaClass current : classes) {
+            for (JavaClass nested : current.getNestedClasses()) {
+                toReturn.add(nested);
+                toReturn.addAll(nestedClassesOf(List.of(nested)));
+            }
+        }
+        return toReturn;
     }
 
     /**
