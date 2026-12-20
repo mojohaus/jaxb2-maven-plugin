@@ -566,7 +566,7 @@ public class JavaDocExtractor {
                         && targetClass.getFieldByName(fieldName) == null
                         && currentClass.getSource() != null
                         && builder != null) {
-                    for (String imp : currentClass.getSource().getImports()) {
+                    for (String imp : importedNames(currentClass.getSource())) {
                         if (imp.endsWith("." + fieldName)) {
                             final String className = imp.substring(0, imp.length() - fieldName.length() - 1);
                             final JavaClass c = builder.getClassByName(className);
@@ -597,7 +597,7 @@ public class JavaDocExtractor {
                         targetClass = nested;
                     }
                     if (targetClass == null && currentClass.getSource() != null && builder != null) {
-                        for (String imp : currentClass.getSource().getImports()) {
+                        for (String imp : importedNames(currentClass.getSource())) {
                             if (imp.equals(className) || imp.endsWith("." + className)) {
                                 final JavaClass c = builder.getClassByName(imp);
                                 if (c != null && c.getFieldByName(fieldName) != null) {
@@ -664,6 +664,21 @@ public class JavaDocExtractor {
             }
             return null;
         }
+    }
+
+    /**
+     * QDox reports a static import as {@code static some.Type.MEMBER}; return the imported names without that
+     * keyword, so that statically imported constants resolve like any other import.
+     */
+    private static List<String> importedNames(final JavaSource source) {
+        final List<String> toReturn = new ArrayList<>();
+        for (String current : source.getImports()) {
+            toReturn.add(
+                    current.startsWith("static ")
+                            ? current.substring("static ".length()).trim()
+                            : current);
+        }
+        return toReturn;
     }
 
     private static String parseStringExpression(String expr) {
