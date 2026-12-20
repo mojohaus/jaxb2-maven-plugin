@@ -533,6 +533,23 @@ class JavaDocExtractorTest {
     }
 
     @Test
+    void validateStaticallyImportedConstantName(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String STATIC_NAME = \"StaticXmlType\";\n" + "}\n",
+                "StaticUser.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "import static com.other.OtherNames.STATIC_NAME;\n" + "@XmlType(name = STATIC_NAME)\n"
+                        + "public class StaticUser {\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.StaticXmlType");
+        assertNotNull(loc, "Expected a location for com.example.StaticXmlType in " + result.getPaths());
+        assertEquals("StaticXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
     void validateConstantFromImportedClassInAnotherPackage(@TempDir File tempDir) throws Exception {
         final SearchableDocumentation result = extract(
                 tempDir,
