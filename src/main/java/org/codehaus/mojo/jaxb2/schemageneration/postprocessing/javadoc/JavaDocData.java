@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-import com.thoughtworks.qdox.model.DocletTag;
 import org.codehaus.mojo.jaxb2.AbstractJaxbMojo;
 
 /**
@@ -45,22 +44,22 @@ public class JavaDocData {
     private SortedMap<String, String> tag2ValueMap;
 
     /**
-     * Creates a JavaDocData for a particular entry with the supplied JavaDoc comment and List of DocletTags.
+     * Creates a JavaDocData for a particular entry with the supplied JavaDoc comment and List of tag name/value entries.
      *
      * @param comment The actual comment in the JavaDoc. Null values are replaced with the value {@code NO_COMMENT},
      *                to ensure that the {@code getComment() } method does not return null values.
-     * @param tags    The DocletTags of the JavaDoc entry. Can be null or empty.
+     * @param tags    The tags (name/value entries) of the JavaDoc entry. Can be null or empty.
      */
-    public JavaDocData(final String comment, final List<DocletTag> tags) {
+    public JavaDocData(final String comment, final List<Map.Entry<String, String>> tags) {
 
         // Assign internal state
         this.comment = comment == null ? NO_COMMENT : comment;
         this.tag2ValueMap = new TreeMap<>();
 
         // Parse, and assign internal state
-        for (DocletTag current : tags) {
+        for (Map.Entry<String, String> current : tags) {
 
-            final String tagName = current.getName();
+            final String tagName = current.getKey();
             String tagValue = current.getValue();
 
             // Handle the case of multi-valued tags, such as
