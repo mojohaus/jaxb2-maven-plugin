@@ -27,7 +27,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.sun.tools.xjc.Driver;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -567,7 +569,8 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
     }
 
     /**
-     * Copies every source XSD into the supplied directory, keeping its file name.
+     * Copies every source XSD into the supplied directory, keeping its file name. A copy from an earlier build is
+     * replaced; when two sources share a file name, the later one replaces the earlier and a warning is logged.
      *
      * @param targetXsdDirectory The directory to copy into; it is created if missing.
      * @throws IOException if a directory cannot be created or a file cannot be copied.
@@ -576,15 +579,16 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
 
         Files.createDirectories(targetXsdDirectory.toPath());
 
+        // A copy left by an earlier build is replaced silently; two sources with the same name are not.
+        final Map<String, Path> copiedByName = new HashMap<>();
         for (Path current : getSources()) {
 
-            final File targetFile =
-                    new File(targetXsdDirectory, current.getFileName().toString());
-            if (targetFile.exists()) {
-
-                // TODO: Should we throw an exception here instead?
-                getLog().warn("File [" + FileSystemUtilities.getCanonicalPath(targetFile)
-                        + "] already exists. Not copying XSD file [" + current + "] to it.");
+            final String fileName = current.getFileName().toString();
+            final File targetFile = new File(targetXsdDirectory, fileName);
+            final Path previous = copiedByName.put(fileName, current);
+            if (previous != null) {
+                getLog().warn("XSD files [" + previous + "] and [" + current + "] have the same name. Only [" + current
+                        + "] is copied to [" + FileSystemUtilities.getCanonicalPath(targetFile) + "].");
             }
             Files.copy(current, targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }

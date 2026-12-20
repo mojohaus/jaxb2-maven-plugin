@@ -313,6 +313,48 @@ class AbstractJavaGeneratorMojoTest {
         assertEquals("<schema-non-ascii/>", Files.readString(new File(target, "\u00e6\u00f8\u00e5.xsd").toPath()));
     }
 
+    @Test
+    void validateCopyOverAnEarlierBuildLogsNoWarning(@TempDir final File tempDir) throws Exception {
+        final File source = new File(tempDir, "schema.xsd");
+        Files.writeString(source.toPath(), "<first/>");
+        mojo.setSources(List.of(source));
+        final File target = new File(tempDir, "classes/xsd");
+        mojo.copySourceXsds(target);
+        Files.writeString(source.toPath(), "<second/>");
+        ((BufferingLog) mojo.getLog()).getAndResetLogBuffer();
+
+        mojo.copySourceXsds(target);
+
+        assertEquals("<second/>", Files.readString(new File(target, "schema.xsd").toPath()));
+        final String logged =
+                String.join("\n", ((BufferingLog) mojo.getLog()).getLogBuffer().keySet());
+        assertFalse(logged.contains("(WARN)"), logged);
+    }
+
+    @Test
+    void validateSourcesWithTheSameNameWarnAndKeepTheLast(@TempDir final File tempDir) throws Exception {
+        final File first = new File(tempDir, "a/schema.xsd");
+        final File second = new File(tempDir, "b/schema.xsd");
+        Files.createDirectories(first.getParentFile().toPath());
+        Files.createDirectories(second.getParentFile().toPath());
+        Files.writeString(first.toPath(), "<from-a/>");
+        Files.writeString(second.toPath(), "<from-b/>");
+        mojo.setSources(List.of(first, second));
+        final File target = new File(tempDir, "classes/xsd");
+        ((BufferingLog) mojo.getLog()).getAndResetLogBuffer();
+
+        mojo.copySourceXsds(target);
+
+        assertEquals("<from-b/>", Files.readString(new File(target, "schema.xsd").toPath()));
+        final List<String> warnings = ((BufferingLog) mojo.getLog())
+                .getLogBuffer().keySet().stream()
+                        .filter(entry -> entry.contains("(WARN)"))
+                        .collect(Collectors.toList());
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("[" + first.toPath() + "] and [" + second.toPath() + "]"), warnings.get(0));
+        assertTrue(warnings.get(0).contains("Only [" + second.toPath() + "] is copied"), warnings.get(0));
+    }
+
     /**
      * Creates a non-empty output directory, one source last modified at 1000 and a stale file at 2000,
      * so that no re-generation is required until the test changes one of them.
