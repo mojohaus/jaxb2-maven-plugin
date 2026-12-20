@@ -8,7 +8,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.shared.FileSystemUtilities;
-import org.codehaus.mojo.jaxb2.shared.JavaVersion;
 import org.codehaus.mojo.jaxb2.shared.environment.classloading.ThreadContextClassLoaderBuilder;
 import org.codehaus.mojo.jaxb2.shared.environment.classloading.ThreadContextClassLoaderHolder;
 import org.junit.jupiter.api.AfterEach;
@@ -60,7 +59,7 @@ class ThreadContextClassLoaderBuilderTest {
     void validateAddingURLsToThreadContextClassLoader() throws Exception {
 
         // Assemble
-        final int numExpectedResources = JavaVersion.isJdk8OrLower() ? 3 : 6;
+        final int numExpectedResources = 6;
         holder = ThreadContextClassLoaderBuilder.createFor(originalClassLoader, log, encoding)
                 .addURL(extraClassLoaderDirURL)
                 .buildAndSet();
