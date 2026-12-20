@@ -976,6 +976,61 @@ class JavaDocExtractorTest {
         return count;
     }
 
+    @Test
+    void validateNestedClassDoesNotOverwriteTopLevelClassOfTheSameName(@TempDir File tempDir) throws Exception {
+
+        // Assemble: two nested Builders in one package, and a nested Line read after a top-level Line.
+        final File order = writeSource(
+                tempDir,
+                "Order",
+                "package com.example;\n"
+                        + "public class Order {\n"
+                        + "    /** Order builder. */\n"
+                        + "    public static class Builder {}\n"
+                        + "    /** Nested line. */\n"
+                        + "    public static class Line {\n"
+                        + "        /** Nested quantity. */\n"
+                        + "        private int quantity;\n"
+                        + "    }\n"
+                        + "}\n");
+        final File invoice = writeSource(
+                tempDir,
+                "Invoice",
+                "package com.example;\n"
+                        + "public class Invoice {\n"
+                        + "    /** Invoice builder. */\n"
+                        + "    public static class Builder {}\n"
+                        + "}\n");
+        final File line = writeSource(
+                tempDir,
+                "Line",
+                "package com.example;\n"
+                        + "/** Top-level line. */\n"
+                        + "public class Line {\n"
+                        + "    /** Top-level quantity. */\n"
+                        + "    private int quantity;\n"
+                        + "}\n");
+
+        // Act
+        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        extractor.addSourceFiles(List.of(line, order, invoice));
+        final SearchableDocumentation result = extractor.process();
+
+        // Assert: the nested Line does not overwrite the JavaDoc of the top-level Line.
+        assertEquals("Top-level line.", result.getJavaDoc("com.example.Line").getComment());
+        assertEquals(
+                "Top-level quantity.",
+                result.getJavaDoc("com.example.Line#quantity").getComment());
+        assertNotNull(result.getJavaDoc("com.example.Builder"));
+    }
+
+    private static File writeSource(final File directory, final String className, final String source)
+            throws IOException {
+        final File toReturn = new File(directory, className + ".java");
+        Files.write(toReturn.toPath(), source.getBytes(StandardCharsets.UTF_8));
+        return toReturn;
+    }
+
     private static List<File> toFiles(final List<Path> paths) {
         final List<File> toReturn = new ArrayList<>();
         for (Path current : paths) {
