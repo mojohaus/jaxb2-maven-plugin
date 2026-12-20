@@ -7,10 +7,14 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -26,6 +30,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * @author <a href="mailto:lj@jguru.se">Lennart J&ouml;relid</a>, jGuru Europe AB
@@ -273,6 +279,52 @@ class FileSystemUtilitiesTest {
         assertEquals(2, result.size(), String.valueOf(result));
         assertTrue(result.contains(xjb.toPath()));
         assertTrue(result.contains(xml.toPath()));
+    }
+
+    @Test
+    void validateLastModifiedMatchesFileLastModified(@TempDir final File tempDir) throws IOException {
+
+        // Assemble
+        final File existing = touch(tempDir, "existing.xsd");
+        final long timestamp = 1_600_000_000_000L;
+        Files.setLastModifiedTime(existing.toPath(), FileTime.fromMillis(timestamp));
+        final File missing = new File(tempDir, "missing.xsd");
+
+        // Act & Assert
+        assertEquals(timestamp, FileSystemUtilities.lastModified(existing.toPath()));
+        assertEquals(existing.lastModified(), FileSystemUtilities.lastModified(existing.toPath()));
+
+        // A file that cannot be read yields 0, as File.lastModified() does, instead of an exception.
+        assertEquals(0L, FileSystemUtilities.lastModified(missing.toPath()));
+        assertEquals(missing.lastModified(), FileSystemUtilities.lastModified(missing.toPath()));
+    }
+
+    @Test
+    void validateUnreadableDirectoryContributesNoFiles(@TempDir final File tempDir) throws IOException {
+
+        // Assemble
+        final Path directory = tempDir.toPath().resolve("unreadable");
+        touch(directory.toFile(), "schema.xsd");
+        assumeTrue(
+                Files.getFileStore(directory).supportsFileAttributeView("posix"),
+                "Directory permissions need a POSIX file system");
+
+        final Set<PosixFilePermission> original = Files.getPosixFilePermissions(directory);
+        Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("---------"));
+        try {
+            assumeFalse(Files.isReadable(directory), "The directory stays readable, as it does for root");
+
+            // Act
+            final List<Path> listed = FileSystemUtilities.listFiles(directory, new ArrayList<>(), log);
+            final List<Path> resolved = FileSystemUtilities.resolveRecursively(List.of(directory), null, log);
+
+            // Assert: the directory is skipped, as File.listFiles() returning null made it before.
+            assertNull(directory.toFile().listFiles());
+            assertEquals(List.of(), listed);
+            assertEquals(List.of(), resolved);
+        } finally {
+            Files.setPosixFilePermissions(directory, original);
+        }
     }
 
     private static File touch(final File directory, final String name) throws IOException {
