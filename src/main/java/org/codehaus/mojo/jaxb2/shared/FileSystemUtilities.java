@@ -23,9 +23,7 @@ import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
 import java.net.MalformedURLException;
-import java.net.URISyntaxException;
 import java.net.URL;
-import java.net.URLDecoder;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +33,6 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
@@ -190,62 +187,6 @@ public final class FileSystemUtilities {
     }
 
     /**
-     * Acquires the file for a supplied URL, provided that its protocol is is either a file or a jar.
-     *
-     * @param anURL    a non-null URL.
-     * @param encoding The encoding to be used by the URLDecoder to decode the path found.
-     * @return The File pointing to the supplied URL, for file or jar protocol URLs and null otherwise.
-     */
-    public static File getFileFor(final URL anURL, final String encoding) {
-
-        // Check sanity
-        Validate.notNull(anURL, "anURL");
-        Validate.notNull(encoding, "encoding");
-
-        final String protocol = anURL.getProtocol();
-        File toReturn = null;
-        if ("file".equalsIgnoreCase(protocol)) {
-            try {
-                try {
-                    toReturn = new File(anURL.toURI());
-                } catch (URISyntaxException | IllegalArgumentException e) {
-                    final String decodedPath = URLDecoder.decode(anURL.getPath(), encoding);
-                    toReturn = new File(decodedPath);
-                }
-            } catch (Exception e) {
-                throw new IllegalArgumentException("Could not get the File for [" + anURL + "]", e);
-            }
-        } else if ("jar".equalsIgnoreCase(protocol)) {
-
-            try {
-
-                // Decode the JAR
-                final String tmp = URLDecoder.decode(anURL.getFile(), encoding);
-
-                // JAR URLs generally contain layered protocols, such as:
-                // jar:file:/some/path/to/nazgul-tools-validation-aspect-4.0.2.jar!/the/package/ValidationAspect.class
-                final URL innerURL = new URL(tmp);
-
-                // We can handle File protocol URLs here.
-                if ("file".equalsIgnoreCase(innerURL.getProtocol())) {
-
-                    // Peel off the inner protocol
-                    final String innerUrlPath = innerURL.getPath();
-                    final String filePath = innerUrlPath.contains("!")
-                            ? innerUrlPath.substring(0, innerUrlPath.indexOf("!"))
-                            : innerUrlPath;
-                    toReturn = new File(URLDecoder.decode(filePath, encoding));
-                }
-            } catch (Exception e) {
-                throw new IllegalArgumentException("Could not get the File for [" + anURL + "]", e);
-            }
-        }
-
-        // All done.
-        return toReturn;
-    }
-
-    /**
      * Filters files found either in the sources paths (or in the standardDirectory if no explicit sources are given),
      * and retrieves a List holding those files that do not match any of the supplied Java Regular Expression
      * excludePatterns.
@@ -261,11 +202,11 @@ public final class FileSystemUtilities {
      *                            "xsdSources" or "xjbSources".
      * @param excludePatterns     An optional List of patterns used to construct an ExclusionRegExpFileFilter used to
      *                            identify files which should be excluded from the result.
-     * @return URLs to all Files under the supplied sources (or standardDirectories, if no explicit sources
-     * are given) which do not match the supplied Java Regular excludePatterns.
+     * @return All Files under the supplied sources (or standardDirectories, if no explicit sources
+     * are given) which do not match the supplied Java Regular excludePatterns, sorted by canonical path.
      */
     @SuppressWarnings("all")
-    public static List<URL> filterFiles(
+    public static List<File> filterFiles(
             final File baseDir,
             final List<String> sources,
             final List<String> standardDirectories,
@@ -290,11 +231,10 @@ public final class FileSystemUtilities {
             }
         }
 
-        final List<URL> toReturn = new ArrayList<>();
-
-        // Extract the URLs for all resolved Java sources.
-        for (Map.Entry<String, File> current : pathToResolvedSourceMap.entrySet()) {
-            toReturn.add(FileSystemUtilities.getUrlFor(current.getValue()));
+        // Absolute and normalized, as the file of its file: URL used to be.
+        final List<File> toReturn = new ArrayList<>();
+        for (File current : pathToResolvedSourceMap.values()) {
+            toReturn.add(new File(current.toURI().normalize()));
         }
 
         if (log.isDebugEnabled()) {

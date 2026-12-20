@@ -20,7 +20,6 @@ package org.codehaus.mojo.jaxb2.schemageneration;
  */
 
 import java.io.File;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -180,7 +179,7 @@ public class SchemaGenerationMojo extends AbstractXsdGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<URL> getSources() {
+    protected List<File> getSources() {
 
         final List<Filter<File>> sourceExcludes =
                 schemaSourceExcludeFilters == null ? STANDARD_SOURCE_EXCLUDE_FILTERS : schemaSourceExcludeFilters;

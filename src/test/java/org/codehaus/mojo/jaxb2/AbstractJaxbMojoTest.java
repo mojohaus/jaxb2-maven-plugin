@@ -76,7 +76,7 @@ class AbstractJaxbMojoTest {
         }
 
         @Override
-        protected java.util.List<java.net.URL> getSources() {
+        protected List<File> getSources() {
             return List.of();
         }
 

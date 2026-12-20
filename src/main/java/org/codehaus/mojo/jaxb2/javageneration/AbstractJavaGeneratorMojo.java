@@ -20,11 +20,7 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URISyntaxException;
-import java.net.URL;
-import java.net.URLConnection;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -392,7 +388,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
             getLog().debug(debugPrefix + " not found. JAXB (re-)generation required.");
         } else {
 
-            final List<URL> sourceXSDs = getSources();
+            final List<File> sourceXSDs = getSources();
             final List<File> sourceXJBs = getSourceXJBs();
 
             if (getLog().isDebugEnabled()) {
@@ -401,49 +397,22 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
             }
 
             final long staleFileLastModified = staleFile.lastModified();
-            for (URL current : sourceXSDs) {
+            for (File current : sourceXSDs) {
 
-                final URLConnection sourceXsdConnection;
-                try {
-                    sourceXsdConnection = current.openConnection();
-                    sourceXsdConnection.connect();
-                } catch (Exception e) {
-
-                    // Can't determine if the staleFile is younger than this sourceXSD.
-                    // Re-generate to be on the safe side.
+                // An unreadable source cannot be compared with the staleFile.
+                // Re-generate to be on the safe side.
+                if (!current.exists() || (current.isFile() && !current.canRead())) {
                     stale = true;
                     break;
                 }
 
-                try {
-                    if (sourceXsdConnection.getLastModified() > staleFileLastModified) {
+                if (current.lastModified() > staleFileLastModified) {
 
-                        if (getLog().isDebugEnabled()) {
-                            getLog().debug(current.toString() + " is newer than the stale flag file.");
-                        }
-                        stale = true;
+                    if (getLog().isDebugEnabled()) {
+                        getLog().debug(FileSystemUtilities.getCanonicalPath(current)
+                                + " is newer than the stale flag file.");
                     }
-                } finally {
-                    // Always release the connection to avoid holding open file handles.
-                    // On Windows with JDK 21+, FileURLConnection keeps the file locked unless
-                    // the InputStream is explicitly closed. HttpURLConnection uses disconnect();
-                    // for all other protocols (including file://) we close the input stream if
-                    // one was opened, which causes FileURLConnection to release the handle.
-                    if (sourceXsdConnection instanceof HttpURLConnection) {
-                        ((HttpURLConnection) sourceXsdConnection).disconnect();
-                    } else {
-                        // For file:// and other non-HTTP protocols, close the input stream to
-                        // release any OS-level file lock held by FileURLConnection on Windows.
-                        try {
-                            final java.io.InputStream is = sourceXsdConnection.getInputStream();
-                            if (is != null) {
-                                is.close();
-                            }
-                        } catch (Exception ignored) {
-                            // If we cannot obtain or close the stream, there is nothing more we
-                            // can do; the stale check has already been performed above.
-                        }
-                    }
+                    stale = true;
                 }
             }
 
@@ -537,13 +506,13 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
                     errorMsgBuilder.append("\n+=================== [XJC Error]\n");
                     errorMsgBuilder.append("|\n");
 
-                    final List<URL> sourceXSDs = getSources();
+                    final List<File> sourceXSDs = getSources();
                     for (int i = 0; i < sourceXSDs.size(); i++) {
                         errorMsgBuilder
                                 .append("| ")
                                 .append(i)
                                 .append(": ")
-                                .append(sourceXSDs.get(i).toString())
+                                .append(sourceXSDs.get(i).getPath())
                                 .append("\n");
                     }
 
@@ -576,26 +545,11 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
                 final File targetXsdDirectory = new File(buildOutputDirectory, xsdPathWithinArtifact);
                 Files.createDirectories(targetXsdDirectory.toPath());
 
-                for (URL current : getSources()) {
+                for (File current : getSources()) {
 
-                    String fileName = null;
-                    if ("file".equalsIgnoreCase(current.getProtocol())) {
-                        fileName = new File(current.getPath()).getName();
-                    } else if ("jar".equalsIgnoreCase(current.getProtocol())) {
-
-                        // Typical JAR path
-                        // jar:file:/path/to/aJar.jar!/some/path/xsd/aResource.xsd
-                        final int bangIndex = current.toString().indexOf("!");
-                        if (bangIndex == -1) {
-                            throw new MojoExecutionException(
-                                    "Illegal JAR URL [" + current.toString() + "]: lacks a '!'");
-                        }
-
-                        final String internalPath = current.toString().substring(bangIndex + 1);
-                        fileName = new File(internalPath).getName();
-                    } else {
-                        throw new MojoExecutionException("Could not extract FileName from URL [" + current + "]");
-                    }
+                    // The name is taken from the file's URL, as it always was: a space in it is copied as %20.
+                    final String fileName =
+                            new File(FileSystemUtilities.getUrlFor(current).getPath()).getName();
 
                     final File targetFile = new File(targetXsdDirectory, fileName);
                     if (targetFile.exists()) {
@@ -604,9 +558,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
                         getLog().warn("File [" + FileSystemUtilities.getCanonicalPath(targetFile)
                                 + "] already exists. Not copying XSD file [" + current.getPath() + "] to it.");
                     }
-                    try (InputStream xsd = current.openStream()) {
-                        Files.copy(xsd, targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    }
+                    Files.copy(current.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
 
                 // Refresh the BuildContext
@@ -625,15 +577,15 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
     }
 
     /**
-     * Override this method to acquire a List holding all URLs to the JAXB sources for which this
+     * Override this method to acquire a List holding all files of the JAXB sources for which this
      * AbstractJavaGeneratorMojo should generate Java files. Sources are assumed to be in the form given by
      * the {@code sourceType} value.
      *
-     * @return A non-null List holding URLs to sources for the XJC generation.
+     * @return A non-null List holding the source files for the XJC generation.
      * @see #sourceType
      */
     @Override
-    protected abstract List<URL> getSources();
+    protected abstract List<File> getSources();
 
     /**
      * Override this method to retrieve a list of Files to all XJB files for which this
@@ -742,7 +694,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
             builder.withPreCompiledArguments(Arrays.asList("-b", arg));
         }
 
-        final List<URL> sourceXSDs = getSources();
+        final List<File> sourceXSDs = getSources();
         if (sourceXSDs.isEmpty()) {
 
             // If we have no XSDs, we are not going to be able to run XJC.
@@ -752,26 +704,14 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
         } else {
 
             final List<String> unwrappedSourceXSDs = new ArrayList<>();
-            for (URL current : sourceXSDs) {
+            for (File current : sourceXSDs) {
 
-                // Shorten the argument if possible.
-                if ("file".equalsIgnoreCase(current.getProtocol())) {
-                    try {
-                        final String path = new File(current.toURI()).getPath();
-                        // If the path contains non-ASCII characters, pass it as a percent-encoded ASCII URI.
-                        // Passing a raw filesystem path with non-ASCII characters causes Xerces' internal URI
-                        // parser to reject the base URI and fail to resolve relative includes/imports.
-                        if (FileSystemUtilities.containsNonAscii(path)) {
-                            unwrappedSourceXSDs.add(current.toURI().toASCIIString());
-                        } else {
-                            unwrappedSourceXSDs.add(path);
-                        }
-                    } catch (final URISyntaxException e) {
-                        throw new MojoExecutionException(e.getMessage(), e);
-                    }
-                } else {
-                    unwrappedSourceXSDs.add(current.toString());
-                }
+                final URI uri = current.toURI().normalize();
+                final String path = new File(uri).getPath();
+                // If the path contains non-ASCII characters, pass it as a percent-encoded ASCII URI.
+                // Passing a raw filesystem path with non-ASCII characters causes Xerces' internal URI
+                // parser to reject the base URI and fail to resolve relative includes/imports.
+                unwrappedSourceXSDs.add(FileSystemUtilities.containsNonAscii(path) ? uri.toASCIIString() : path);
             }
 
             builder.withPreCompiledArguments(unwrappedSourceXSDs);

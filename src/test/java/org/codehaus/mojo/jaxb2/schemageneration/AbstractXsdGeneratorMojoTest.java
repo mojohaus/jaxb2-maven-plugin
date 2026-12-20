@@ -20,8 +20,6 @@ package org.codehaus.mojo.jaxb2.schemageneration;
  */
 
 import java.io.File;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CyclicBarrier;
@@ -44,7 +42,7 @@ class AbstractXsdGeneratorMojoTest {
 
     private static class TestableXsdGeneratorMojo extends AbstractXsdGeneratorMojo {
         private File outputDirectory;
-        private List<URL> sources = List.of();
+        private List<File> sources = List.of();
 
         void setOutputDirectory(final File outputDirectory) {
             this.outputDirectory = outputDirectory;
@@ -54,12 +52,12 @@ class AbstractXsdGeneratorMojoTest {
             this.staleFileDirectory = staleFileDirectory;
         }
 
-        void setSources(final List<URL> sources) {
+        void setSources(final List<File> sources) {
             this.sources = sources;
         }
 
         @Override
-        protected List<URL> getSources() {
+        protected List<File> getSources() {
             return sources;
         }
 
@@ -141,7 +139,7 @@ class AbstractXsdGeneratorMojoTest {
         final File sourceFile = new File(tempDir, "Source.java");
         assertTrue(sourceFile.createNewFile());
         sourceFile.setLastModified(1000L);
-        mojo.setSources(List.of(createFileUrl(sourceFile)));
+        mojo.setSources(List.of(sourceFile));
 
         final File staleFile = mojo.getStaleFlagFile();
         assertTrue(staleFile.createNewFile());
@@ -216,7 +214,7 @@ class AbstractXsdGeneratorMojoTest {
     @Test
     void validateReGenerationRequiredWhenSourceCannotBeRead(@TempDir final File tempDir) throws Exception {
         givenUpToDateOutput(tempDir);
-        mojo.setSources(List.of(createFileUrl(new File(tempDir, "deleted.java"))));
+        mojo.setSources(List.of(new File(tempDir, "deleted.java")));
 
         assertTrue(mojo.isReGenerationRequired());
     }
@@ -240,15 +238,11 @@ class AbstractXsdGeneratorMojoTest {
         final File source = new File(tempDir, "up-to-date.java");
         assertTrue(source.createNewFile());
         assertTrue(source.setLastModified(1000L));
-        mojo.setSources(List.of(createFileUrl(source)));
+        mojo.setSources(List.of(source));
 
         final File staleFile = mojo.getStaleFlagFile();
         assertTrue(staleFile.createNewFile());
         assertTrue(staleFile.setLastModified(2000L));
         return source;
-    }
-
-    private static URL createFileUrl(final File file) throws MalformedURLException {
-        return file.toPath().toUri().toURL();
     }
 }

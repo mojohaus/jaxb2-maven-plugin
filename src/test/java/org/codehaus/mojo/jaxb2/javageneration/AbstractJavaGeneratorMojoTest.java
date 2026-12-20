@@ -20,8 +20,6 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.Arrays;
 import java.util.List;
 
@@ -33,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,7 +39,7 @@ class AbstractJavaGeneratorMojoTest {
 
     private static class TestableJavaGeneratorMojo extends AbstractJavaGeneratorMojo {
         private File outputDirectory;
-        private List<URL> sources = List.of();
+        private List<File> sources = List.of();
         private List<File> xjbFiles = List.of();
 
         TestableJavaGeneratorMojo() {
@@ -56,7 +55,7 @@ class AbstractJavaGeneratorMojoTest {
             this.staleFileDirectory = staleFileDirectory;
         }
 
-        void setSources(final List<URL> sources) {
+        void setSources(final List<File> sources) {
             this.sources = sources;
         }
 
@@ -65,7 +64,7 @@ class AbstractJavaGeneratorMojoTest {
         }
 
         @Override
-        protected List<URL> getSources() {
+        protected List<File> getSources() {
             return sources;
         }
 
@@ -114,7 +113,7 @@ class AbstractJavaGeneratorMojoTest {
         mojo.setOutputDirectory(new File(tempDir, "output"));
         final File fakeSchema = new File(tempDir, "schema.xsd");
         assertTrue(fakeSchema.createNewFile());
-        mojo.setSources(List.of(createFileUrl(fakeSchema)));
+        mojo.setSources(List.of(fakeSchema));
     }
 
     @Test
@@ -185,7 +184,7 @@ class AbstractJavaGeneratorMojoTest {
         final File sourceFile = new File(tempDir, "regen-schema.xsd");
         assertTrue(sourceFile.createNewFile());
         sourceFile.setLastModified(1000L);
-        mojo.setSources(List.of(createFileUrl(sourceFile)));
+        mojo.setSources(List.of(sourceFile));
 
         final File staleFile = mojo.getStaleFlagFile();
         assertTrue(staleFile.createNewFile());
@@ -224,7 +223,7 @@ class AbstractJavaGeneratorMojoTest {
     @Test
     void validateReGenerationRequiredWhenSourceCannotBeRead(@TempDir final File tempDir) throws Exception {
         givenUpToDateOutput(tempDir);
-        mojo.setSources(List.of(createFileUrl(new File(tempDir, "deleted.xsd"))));
+        mojo.setSources(List.of(new File(tempDir, "deleted.xsd")));
 
         assertTrue(mojo.isReGenerationRequired());
     }
@@ -246,6 +245,29 @@ class AbstractJavaGeneratorMojoTest {
         assertTrue(mojo.isReGenerationRequired());
     }
 
+    @Test
+    void validateSourceArgumentsMatchTheirFileUrls(@TempDir final File tempDir) throws Exception {
+        final File plain = new File(tempDir, "plain.xsd");
+        final File nonAscii = new File(tempDir, "\u00e6\u00f8\u00e5.xsd");
+        final File withDots = new File(tempDir, "sub/../dots.xsd");
+        assertTrue(plain.createNewFile());
+        assertTrue(nonAscii.createNewFile());
+        assertTrue(new File(tempDir, "sub").mkdirs());
+        assertTrue(withDots.createNewFile());
+        mojo.setSources(List.of(plain, nonAscii, withDots));
+
+        final List<String> arguments = Arrays.asList(mojo.getXjcArguments("target/classes", null));
+
+        // Each source is passed as the path of its file: URL, or as that URL when the path is not ASCII.
+        assertEquals(
+                List.of(
+                        new File(plain.toURI().normalize().toURL().toURI()).getPath(),
+                        nonAscii.toURI().normalize().toURL().toURI().toASCIIString(),
+                        new File(withDots.toURI().normalize().toURL().toURI()).getPath()),
+                arguments.subList(arguments.size() - 3, arguments.size()));
+        assertFalse(arguments.get(arguments.size() - 1).contains(".."));
+    }
+
     /**
      * Creates a non-empty output directory, one source last modified at 1000 and a stale file at 2000,
      * so that no re-generation is required until the test changes one of them.
@@ -265,15 +287,11 @@ class AbstractJavaGeneratorMojoTest {
         final File source = new File(tempDir, "up-to-date.xsd");
         assertTrue(source.createNewFile());
         assertTrue(source.setLastModified(1000L));
-        mojo.setSources(List.of(createFileUrl(source)));
+        mojo.setSources(List.of(source));
 
         final File staleFile = mojo.getStaleFlagFile();
         assertTrue(staleFile.createNewFile());
         assertTrue(staleFile.setLastModified(2000L));
         return source;
-    }
-
-    private static URL createFileUrl(final File file) throws MalformedURLException {
-        return file.toPath().toUri().toURL();
     }
 }

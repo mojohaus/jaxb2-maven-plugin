@@ -20,7 +20,6 @@ package org.codehaus.mojo.jaxb2;
  */
 
 import java.io.File;
-import java.net.URL;
 import java.util.List;
 
 import org.apache.maven.model.Resource;
@@ -77,7 +76,7 @@ class EpisodeFileTest {
         }
 
         @Override
-        protected List<URL> getSources() {
+        protected List<File> getSources() {
             return List.of();
         }
 
