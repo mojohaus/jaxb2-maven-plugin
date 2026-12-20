@@ -485,7 +485,9 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                         }
 
                         // Acquire JavaDocs
-                        final JavaDocExtractor extractor = new JavaDocExtractor(getLog()).addSourceFiles(files);
+                        final JavaDocExtractor extractor = new JavaDocExtractor(getLog());
+                        extractor.setEncoding(getEncoding(false));
+                        extractor.addSourceFiles(files);
                         final SearchableDocumentation javaDocs = extractor.process();
 
                         // Modify the 'vanilla' generated XSDs by inserting the JavaDoc as annotations

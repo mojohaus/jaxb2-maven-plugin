@@ -1,6 +1,7 @@
 package org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -629,6 +630,54 @@ class JavaDocExtractorTest {
         final ClassLocation loc = result.getLocation("com.example.ConcatInitializer");
         assertNotNull(loc, "Expected a location for com.example.ConcatInitializer in " + result.getPaths());
         assertEquals("ConcatInitializer", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateSourcesAreReadInTheConfiguredEncoding(@TempDir File tempDir) throws Exception {
+        // Assemble: a Latin-1 source, with both a traditional and a Markdown documentation comment.
+        final File javaFile = writeLatin1Source(tempDir);
+
+        // Act
+        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        extractor.setEncoding("ISO-8859-1");
+        extractor.addSourceFiles(List.of(javaFile));
+        final SearchableDocumentation result = extractor.process();
+
+        // Assert
+        assertLatin1CommentsDecoded(result);
+    }
+
+    @Test
+    void validateSourceUrlsAreReadInTheConfiguredEncoding(@TempDir File tempDir) throws Exception {
+        // Assemble
+        final File javaFile = writeLatin1Source(tempDir);
+
+        // Act
+        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        extractor.setEncoding("ISO-8859-1");
+        extractor.addSourceURLs(List.of(javaFile.toURI().toURL()));
+        final SearchableDocumentation result = extractor.process();
+
+        // Assert
+        assertLatin1CommentsDecoded(result);
+    }
+
+    private static File writeLatin1Source(final File tempDir) throws IOException {
+        final String javaCode = "package com.example;\n"
+                + "/** Caf\u00e9 class. */\n"
+                + "public class Latin1 {\n"
+                + "    /// Caf\u00e9 field.\n"
+                + "    private String name;\n"
+                + "}\n";
+        final File javaFile = new File(tempDir, "Latin1.java");
+        Files.write(javaFile.toPath(), javaCode.getBytes(StandardCharsets.ISO_8859_1));
+        return javaFile;
+    }
+
+    private static void assertLatin1CommentsDecoded(final SearchableDocumentation result) {
+        assertEquals("Caf\u00e9 class.", result.getJavaDoc("com.example.Latin1").getComment());
+        assertEquals(
+                "Caf\u00e9 field.", result.getJavaDoc("com.example.Latin1#name").getComment());
     }
 
     //
