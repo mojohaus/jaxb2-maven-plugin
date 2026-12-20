@@ -71,6 +71,10 @@ class AbstractJavaGeneratorMojoTest {
             this.extraFacets = extraFacets;
         }
 
+        void logSystemProperties() {
+            logSystemPropertiesAndBasedir();
+        }
+
         void setSources(final List<File> sources) {
             this.sources = sources;
         }
@@ -395,6 +399,56 @@ class AbstractJavaGeneratorMojoTest {
         assertTrue(e.getMessage().contains("[XJC Error]"), e.getMessage());
         assertTrue(e.getMessage().contains("| 0: " + schema.getPath()), e.getMessage());
         assertEquals(List.of("setup", "restore"), events, "Facets are restored when XJC fails");
+    }
+
+    @Test
+    void validateProxyPasswordIsMaskedInTheDebugLog() throws Exception {
+        mojo.settings.addProxy(proxy("proxy.example", 3128, "jane", "secret"));
+
+        assertEquals("jane:secret@proxy.example:3128", httpProxyArgument(), "XJC gets the real password");
+        final List<String> logged =
+                new ArrayList<>(((BufferingLog) mojo.getLog()).getLogBuffer().keySet());
+        assertTrue(logged.stream().noneMatch(entry -> entry.contains("secret")), "Password logged: " + logged);
+        assertTrue(logged.stream().anyMatch(entry -> entry.contains("jane:****@proxy.example:3128")));
+    }
+
+    @Test
+    void validateMaskingKeepsProxyValuesWithoutPassword() {
+        assertEquals(
+                Arrays.asList("-httpproxy", "proxy.example:3128"),
+                Arrays.asList(AbstractJavaGeneratorMojo.withMaskedProxyPassword(
+                        new String[] {"-httpproxy", "proxy.example:3128"})));
+        assertEquals(
+                Arrays.asList("-httpproxy", "jane@proxy.example:3128"),
+                Arrays.asList(AbstractJavaGeneratorMojo.withMaskedProxyPassword(
+                        new String[] {"-httpproxy", "jane@proxy.example:3128"})));
+        assertEquals(
+                Arrays.asList("-httpproxy", "jane:****@proxy.example:3128"),
+                Arrays.asList(AbstractJavaGeneratorMojo.withMaskedProxyPassword(
+                        new String[] {"-httpproxy", "jane:p@ss:w@proxy.example:3128"})));
+        assertEquals(
+                Arrays.asList("-d", "out", "-httpproxy"),
+                Arrays.asList(
+                        AbstractJavaGeneratorMojo.withMaskedProxyPassword(new String[] {"-d", "out", "-httpproxy"})));
+    }
+
+    @Test
+    void validatePasswordSystemPropertiesAreMaskedInTheDebugLog(@TempDir final File tempDir) throws Exception {
+        final MavenProject project = new MavenProject();
+        project.setFile(new File(tempDir, "pom.xml"));
+        inject("project", project);
+        final String key = "jaxb2.test.proxyPassword";
+        System.setProperty(key, "secret-property");
+        try {
+            mojo.logSystemProperties();
+        } finally {
+            System.clearProperty(key);
+        }
+
+        final String logged =
+                String.join("\n", ((BufferingLog) mojo.getLog()).getLogBuffer().keySet());
+        assertFalse(logged.contains("secret-property"), "Password property logged");
+        assertTrue(logged.contains("[" + key + "]: ****"), logged);
     }
 
     private static final String VALID_SCHEMA = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\n"

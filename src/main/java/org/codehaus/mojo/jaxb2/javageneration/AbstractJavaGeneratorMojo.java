@@ -62,6 +62,8 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
 
     private static final int XJC_COMPLETED_OK = 0;
 
+    private static final String MASKED_PASSWORD = "****";
+
     /**
      * <p>Corresponding XJC parameter: {@code catalog}.</p>
      * <p>Specify catalog files to resolve external entity references.
@@ -726,7 +728,29 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
         }
 
         // All done.
-        return logAndReturnToolArguments(builder.build(), "XJC");
+        // Log a copy without the proxy password; XJC itself gets the real arguments.
+        final String[] arguments = builder.build();
+        logAndReturnToolArguments(withMaskedProxyPassword(arguments), "XJC");
+        return arguments;
+    }
+
+    /**
+     * Returns a copy of the supplied XJC arguments in which the password within the {@code -httpproxy} value
+     * (on the form {@code [user[:password]@]host:port}) is replaced by {@value #MASKED_PASSWORD}.
+     */
+    static String[] withMaskedProxyPassword(final String[] arguments) {
+        final String[] toReturn = arguments.clone();
+        for (int i = 0; i < toReturn.length - 1; i++) {
+            if ("-httpproxy".equals(toReturn[i])) {
+                final String value = toReturn[i + 1];
+                final int at = value.lastIndexOf('@');
+                final int colon = at < 0 ? -1 : value.indexOf(':');
+                if (colon >= 0 && colon < at) {
+                    toReturn[i + 1] = value.substring(0, colon + 1) + MASKED_PASSWORD + value.substring(at);
+                }
+            }
+        }
+        return toReturn;
     }
 
     private String getProxyString(final Proxy activeProxy) {
