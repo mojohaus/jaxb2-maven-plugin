@@ -1,0 +1,88 @@
+path: "enums"
+  location: PackageLocation
+  renamedTo: <null>
+  comment: ""
+path: "enums.AmericanCoin"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Simple enumeration example defining standard US coins."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "enums.AmericanCoin#1"
+  location: FieldLocation
+  renamedTo: "1"
+  comment: "A Penny, worth 1 cent."
+path: "enums.AmericanCoin#10"
+  location: FieldLocation
+  renamedTo: "10"
+  comment: "A Dime, worth 10 cents."
+path: "enums.AmericanCoin#25"
+  location: FieldLocation
+  renamedTo: "25"
+  comment: "A Quarter, worth 25 cents."
+path: "enums.AmericanCoin#5"
+  location: FieldLocation
+  renamedTo: "5"
+  comment: "A Nickel, worth 5 cents."
+path: "enums.AmericanCoin#getValue()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: "The value - in cents - of this coin."
+  tag "return": "the value - in cents - of this coin."
+path: "enums.AmericanCoin#value"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: ""
+path: "enums.ExampleEnumHolder"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Trivial transport object type for Enums with different representations."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "enums.ExampleEnumHolder#coins"
+  location: FieldLocation
+  renamedTo: "coins"
+  comment: "List containing all AmericanCoin objects."
+path: "enums.ExampleEnumHolder#foodPreferences"
+  location: FieldLocation
+  renamedTo: "foodPreferences"
+  comment: "SortedSet containing the FoodPreference objects collected."
+path: "enums.ExampleEnumHolder#getCoins()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "enums.ExampleEnumHolder#getFoodPreferences()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "enums.FoodPreference"
+  location: ClassLocation
+  renamedTo: <null>
+  comment: "Simple enumeration example defining some Food preferences."
+  tag "author": "<a href=\"mailto:lj@jguru.se\">Lennart J&ouml;relid</a>, jGuru Europe AB"
+path: "enums.FoodPreference#LACTO_VEGETARIAN"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "Vegetarian who will not eat meats, but drinks milk."
+path: "enums.FoodPreference#NONE"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "No special food preferences; eats everything."
+path: "enums.FoodPreference#VEGAN"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "Vegan who will neither eat meats nor drink milk."
+path: "enums.FoodPreference#isMeatEater()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "enums.FoodPreference#isMilkDrinker()"
+  location: MethodLocation
+  renamedTo: <null>
+  comment: ""
+path: "enums.FoodPreference#meatEater"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "Boolean value indicating if this {@link FoodPreference} eats meats."
+path: "enums.FoodPreference#milkDrinker"
+  location: FieldLocation
+  renamedTo: <null>
+  comment: "Boolean value indicating if this {@link FoodPreference} drinks milk."
