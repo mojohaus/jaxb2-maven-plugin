@@ -19,6 +19,11 @@ package org.codehaus.mojo.jaxb2.schemageneration;
  * under the License.
  */
 
+import javax.tools.Diagnostic;
+import javax.tools.DiagnosticListener;
+import javax.tools.JavaCompiler;
+import javax.tools.JavaFileObject;
+import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
 import java.io.File;
@@ -28,7 +33,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -36,11 +40,12 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
+import com.sun.source.tree.ClassTree;
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.util.JavacTask;
 import com.sun.tools.jxc.SchemaGenerator;
-import com.thoughtworks.qdox.JavaProjectBuilder;
-import com.thoughtworks.qdox.model.JavaClass;
-import com.thoughtworks.qdox.model.JavaPackage;
-import com.thoughtworks.qdox.model.JavaSource;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
@@ -681,7 +686,6 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
         // 1) Find/add all sources available in the compilation unit.
         for (Path sourcePath : sources) {
 
-            // QDox 2.2.0 takes a File, URL or Reader; it has no Path overload.
             final File sourceCodeFile = sourcePath.toFile();
 
             // Calculate the relative path for the current source
@@ -697,46 +701,32 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                         + ". (baseDir: " + FileSystemUtilities.getCanonicalPath(baseDir) + "]");
             }
 
-            // Find the Java class(es) within the source.
-            final JavaProjectBuilder builder = new JavaProjectBuilder();
-            builder.setEncoding(encoding);
-
             //
             // Ensure that we include package-info.java classes in the SchemaGen compilation.
             //
             if (sourceCodeFile.getName().trim().equalsIgnoreCase(PACKAGE_INFO_FILENAME)) {
 
-                // For some reason, QDox requires the package-info.java to be added as a URL instead of a File.
-                builder.addSource(FileSystemUtilities.getUrlFor(sourceCodeFile));
-                final Collection<JavaPackage> packages = builder.getPackages();
-                if (packages.size() != 1) {
+                final String packageName = readPackageName(sourcePath, encoding);
+                if (packageName == null) {
                     throw new MojoExecutionException(
                             "Exactly one package should be present in file [" + sourceCodeFile.getPath() + "]");
                 }
 
                 // Make the key indicate that this is the package-info.java file.
-                final JavaPackage javaPackage = packages.iterator().next();
-                className2SourcePath.put("package-info for (" + javaPackage.getName() + ")", relativePath);
+                className2SourcePath.put("package-info for (" + packageName + ")", relativePath);
                 continue;
             }
 
-            // This is not a package-info.java file, so QDox lets us add this as a File.
-            builder.addSource(sourceCodeFile);
-
             // Map any found FQCN to the relativized path of its source file.
-            for (JavaSource currentJavaSource : builder.getSources()) {
-                for (JavaClass currentJavaClass : currentJavaSource.getClasses()) {
-
-                    final String className = currentJavaClass.getFullyQualifiedName();
-                    if (className2SourcePath.containsKey(className)) {
-                        if (getLog().isWarnEnabled()) {
-                            getLog().warn("Already mapped. Source class [" + className + "] within ["
-                                    + className2SourcePath.get(className)
-                                    + "]. Not overwriting with [" + relativePath + "]");
-                        }
-                    } else {
-                        className2SourcePath.put(className, relativePath);
+            for (String className : readTopLevelTypeNames(sourcePath, encoding)) {
+                if (className2SourcePath.containsKey(className)) {
+                    if (getLog().isWarnEnabled()) {
+                        getLog().warn("Already mapped. Source class [" + className + "] within ["
+                                + className2SourcePath.get(className)
+                                + "]. Not overwriting with [" + relativePath + "]");
                     }
+                } else {
+                    className2SourcePath.put(className, relativePath);
                 }
             }
         }
@@ -759,6 +749,83 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
         // All Done.
         return toReturn;
+    }
+
+    /**
+     * Parses the given Java source file with the JDK compiler (syntax only; nothing is resolved or compiled).
+     *
+     * @param source   The Java source file.
+     * @param encoding The source encoding passed to the compiler as {@code -encoding}.
+     * @return The parsed compilation unit.
+     * @throws IOException if the file cannot be read or is not syntactically valid Java.
+     */
+    private static CompilationUnitTree parse(final Path source, final String encoding) throws IOException {
+
+        final JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        if (compiler == null) {
+            throw new IOException("No system Java compiler available; run Maven with a JDK, not a JRE.");
+        }
+
+        final List<Diagnostic<? extends JavaFileObject>> errors = new ArrayList<>();
+        final DiagnosticListener<JavaFileObject> listener = diagnostic -> {
+            if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
+                errors.add(diagnostic);
+            }
+        };
+
+        try (StandardJavaFileManager fileManager = compiler.getStandardFileManager(listener, null, null)) {
+            final JavacTask task = (JavacTask) compiler.getTask(
+                    null,
+                    fileManager,
+                    listener,
+                    Arrays.asList("-encoding", encoding, "-proc:none"),
+                    null,
+                    fileManager.getJavaFileObjects(source));
+
+            CompilationUnitTree result = null;
+            for (CompilationUnitTree unit : task.parse()) {
+                result = unit;
+            }
+            if (!errors.isEmpty() || result == null) {
+                throw new IOException("Could not parse [" + source + "]"
+                        + (errors.isEmpty() ? "" : ": " + errors.get(0).getMessage(null)));
+            }
+            return result;
+        }
+    }
+
+    /**
+     * Reads the package name declared by the given source file.
+     *
+     * @param source   The Java source file, normally a {@code package-info.java}.
+     * @param encoding The source encoding.
+     * @return The package name, or {@code null} if the file declares no package.
+     * @throws IOException if the file cannot be read or parsed.
+     */
+    static String readPackageName(final Path source, final String encoding) throws IOException {
+        final ExpressionTree packageName = parse(source, encoding).getPackageName();
+        return packageName == null ? null : packageName.toString();
+    }
+
+    /**
+     * Reads the fully qualified names of the top-level types declared by the given source file.
+     *
+     * @param source   The Java source file.
+     * @param encoding The source encoding.
+     * @return The fully qualified names, in declaration order. Nested types are not included.
+     * @throws IOException if the file cannot be read or parsed.
+     */
+    static List<String> readTopLevelTypeNames(final Path source, final String encoding) throws IOException {
+        final CompilationUnitTree unit = parse(source, encoding);
+        final String prefix = unit.getPackageName() == null ? "" : unit.getPackageName() + ".";
+
+        final List<String> names = new ArrayList<>();
+        for (Tree declaration : unit.getTypeDecls()) {
+            if (declaration instanceof ClassTree) {
+                names.add(prefix + ((ClassTree) declaration).getSimpleName());
+            }
+        }
+        return names;
     }
 
     private void printSchemaGenCommandAndThrowException(
