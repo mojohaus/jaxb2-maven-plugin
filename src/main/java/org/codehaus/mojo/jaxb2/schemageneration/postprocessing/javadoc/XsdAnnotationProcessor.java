@@ -124,8 +124,8 @@ public class XsdAnnotationProcessor implements NodeProcessor {
     @Override
     public boolean accept(final Node aNode) {
 
-        // Only deal with Element nodes with "name" attributes.
-        if (!DomHelper.isNamedElement(aNode)) {
+        // Only deal with Element nodes with "name" attributes, and with enum constants, which have a "value" instead.
+        if (!DomHelper.isNamedElement(aNode) && !isEnumerationElement(aNode)) {
             return false;
         }
 
@@ -169,5 +169,13 @@ public class XsdAnnotationProcessor implements NodeProcessor {
     @Override
     public void process(final Node aNode) {
         DomHelper.insertXmlDocumentationAnnotationsFor(aNode, classJavaDocs, fieldJavaDocs, methodJavaDocs, renderer);
+    }
+
+    private static boolean isEnumerationElement(final Node aNode) {
+        return aNode.getNodeType() == Node.ELEMENT_NODE
+                && aNode.getLocalName() != null
+                && DomHelper.ENUMERATION_FIELD_METHOD_ELEMENT_NAMES.contains(
+                        aNode.getLocalName().toLowerCase())
+                && DomHelper.getValueAttribute(aNode) != null;
     }
 }
