@@ -21,7 +21,6 @@ package org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.location
 
 import java.util.List;
 
-import com.thoughtworks.qdox.model.JavaParameter;
 import jakarta.xml.bind.annotation.XmlAttribute;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlType;
@@ -58,7 +57,7 @@ public class MethodLocation extends FieldLocation {
      * @param memberName  The name of a (method or) field. Cannot be null or empty.
      * @param memberXmlName The name given as the {@link XmlElement#name()} or {@link XmlAttribute#name()} value of
      *                      an annotation placed on this Field, or {@code null} if none is provided.
-     * @param parameters  The names of the types which are parameters to this method.
+     * @param parameters  The fully qualified names of the types which are parameters to this method.
      */
     public MethodLocation(
             final String packageName,
@@ -66,7 +65,7 @@ public class MethodLocation extends FieldLocation {
             final String classXmlName,
             final String memberName,
             final String memberXmlName,
-            final List<JavaParameter> parameters) {
+            final List<String> parameters) {
 
         super(packageName, className, classXmlName, memberName, memberXmlName);
 
@@ -77,8 +76,8 @@ public class MethodLocation extends FieldLocation {
         if (!parameters.isEmpty()) {
             final StringBuilder builder = new StringBuilder();
 
-            for (JavaParameter current : parameters) {
-                builder.append(current.getType().getFullyQualifiedName()).append(PARAMETER_SEPARATOR);
+            for (String current : parameters) {
+                builder.append(current).append(PARAMETER_SEPARATOR);
             }
             this.parameters = "(" + builder.substring(0, builder.lastIndexOf(PARAMETER_SEPARATOR)) + ")";
         }

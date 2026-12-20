@@ -28,6 +28,7 @@ import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -38,12 +39,14 @@ import java.util.SortedSet;
 import java.util.TreeMap;
 
 import com.thoughtworks.qdox.JavaProjectBuilder;
+import com.thoughtworks.qdox.model.DocletTag;
 import com.thoughtworks.qdox.model.JavaAnnotatedElement;
 import com.thoughtworks.qdox.model.JavaAnnotation;
 import com.thoughtworks.qdox.model.JavaClass;
 import com.thoughtworks.qdox.model.JavaField;
 import com.thoughtworks.qdox.model.JavaMethod;
 import com.thoughtworks.qdox.model.JavaPackage;
+import com.thoughtworks.qdox.model.JavaParameter;
 import com.thoughtworks.qdox.model.JavaSource;
 import com.thoughtworks.qdox.model.expression.AnnotationValue;
 import com.thoughtworks.qdox.model.expression.BinaryOperator;
@@ -507,7 +510,7 @@ public class JavaDocExtractor {
                     classXmlName,
                     currentMethod.getName(),
                     annotatedXmlName,
-                    currentMethod.getParameters());
+                    toParameterTypeNames(currentMethod.getParameters()));
             addEntry(dataHolder, location, currentMethod);
 
             if (log.isDebugEnabled()) {
@@ -829,6 +832,22 @@ public class JavaDocExtractor {
         return found;
     }
 
+    private static List<Map.Entry<String, String>> toTagEntries(final List<DocletTag> tags) {
+        final List<Map.Entry<String, String>> toReturn = new ArrayList<>();
+        for (DocletTag current : tags) {
+            toReturn.add(new AbstractMap.SimpleEntry<>(current.getName(), current.getValue()));
+        }
+        return toReturn;
+    }
+
+    private static List<String> toParameterTypeNames(final List<JavaParameter> parameters) {
+        final List<String> toReturn = new ArrayList<>();
+        for (JavaParameter current : parameters) {
+            toReturn.add(current.getType().getFullyQualifiedName());
+        }
+        return toReturn;
+    }
+
     /**
      * Tells whether a static import in {@code source} can see {@code field}: it must be static, and accessible
      * from {@code source}. An import declaration is not code of a subclass, so a protected or package-private field
@@ -944,7 +963,7 @@ public class JavaDocExtractor {
         // Validate.isTrue(!map.containsKey(key), "Found duplicate SortableLocation [" + key + "] in map. "
         //         + "Current map keySet: " + map.keySet() + ". Got comment: [" + value.getComment() + "]");
 
-        map.put(key, new JavaDocData(value.getComment(), value.getTags()));
+        map.put(key, new JavaDocData(value.getComment(), toTagEntries(value.getTags())));
     }
 
     /**
