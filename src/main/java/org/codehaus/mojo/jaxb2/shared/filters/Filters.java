@@ -19,9 +19,6 @@ package org.codehaus.mojo.jaxb2.shared.filters;
  * under the License.
  */
 
-import java.io.File;
-import java.io.FileFilter;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.maven.plugin.logging.Log;
@@ -114,53 +111,6 @@ public final class Filters {
 
         // All done.
         return !matchedAtLeastOnce;
-    }
-
-    /**
-     * Adapts the Filter specification to the FileFilter interface, to enable immediate use
-     * for filtering File lists.
-     *
-     * @param toAdapt The non-null Filter which should be adapted to a FileFilter interface.
-     * @return If the {@code toAdapt} instance already implements the FileFilter interface, simply return the toAdapt
-     * instance. Otherwise, returns a FileFilter interface which delegates its execution to the wrapped Filter.
-     */
-    public static FileFilter adapt(final Filter<File> toAdapt) {
-
-        // Check sanity
-        Validate.notNull(toAdapt, "toAdapt");
-
-        // Already a FileFilter?
-        if (toAdapt instanceof FileFilter) {
-            return (FileFilter) toAdapt;
-        }
-
-        // Wrap and return.
-        return new FileFilter() {
-            @Override
-            public boolean accept(final File candidate) {
-                return toAdapt.accept(candidate);
-            }
-        };
-    }
-
-    /**
-     * Adapts the supplied List of Filter specifications to a List of FileFilters.
-     *
-     * @param toAdapt The List of Filters to adapts.
-     * @return A List holding FileFilter instances. If {@code toAdapt} is {@code null} or empty, an empty list is
-     * returned from this method. Thus, this method will never return a {@code null} value.
-     */
-    public static List<FileFilter> adapt(final List<Filter<File>> toAdapt) {
-
-        final List<FileFilter> toReturn = new ArrayList<>();
-        if (toAdapt != null) {
-            for (Filter<File> current : toAdapt) {
-                toReturn.add(adapt(current));
-            }
-        }
-
-        // All done.
-        return toReturn;
     }
 
     /**
