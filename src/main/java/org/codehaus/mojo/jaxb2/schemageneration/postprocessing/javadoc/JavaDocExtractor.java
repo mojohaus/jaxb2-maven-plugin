@@ -81,6 +81,9 @@ public class JavaDocExtractor {
 
     // Internal state
     private JavaProjectBuilder builder;
+
+    // The encoding of the source files, or null to read sources needing Markdown conversion as UTF-8.
+    private Charset charset;
     private Log log;
 
     /**
@@ -105,6 +108,7 @@ public class JavaDocExtractor {
      */
     public void setEncoding(final String encoding) {
         this.builder.setEncoding(encoding);
+        this.charset = Charset.forName(encoding);
     }
 
     /**
@@ -124,9 +128,8 @@ public class JavaDocExtractor {
         // Check sanity
         Validate.notNull(sourceCodeFiles, "addSourceFiles");
 
-        // Determine the charset for reading files: use the builder's configured encoding if present,
-        // fall back to UTF-8 as required by the JDK 23 /// Markdown spec (JEP 467).
-        final Charset charset = StandardCharsets.UTF_8;
+        // Read files in the configured encoding, falling back to UTF-8 when none is set.
+        final Charset charset = sourceCharset();
 
         // Add the files, pre-processing any JDK 23+ Markdown /// documentation comments.
         for (File current : sourceCodeFiles) {
@@ -170,10 +173,10 @@ public class JavaDocExtractor {
         // Add the URLs, pre-processing any JDK 23+ Markdown /// documentation comments.
         for (URL current : sourceCodeURLs) {
             try {
-                // Read the source content from the URL. Use UTF-8 as required by JEP 467.
+                // Read the source content from the URL in the configured encoding, or UTF-8 when none is set.
                 final StringBuilder sb = new StringBuilder();
                 try (BufferedReader reader =
-                        new BufferedReader(new InputStreamReader(current.openStream(), StandardCharsets.UTF_8))) {
+                        new BufferedReader(new InputStreamReader(current.openStream(), sourceCharset()))) {
                     String line;
                     while ((line = reader.readLine()) != null) {
                         sb.append(line).append('\n');
@@ -679,6 +682,10 @@ public class JavaDocExtractor {
                             : current);
         }
         return toReturn;
+    }
+
+    private Charset sourceCharset() {
+        return charset == null ? StandardCharsets.UTF_8 : charset;
     }
 
     private static String parseStringExpression(String expr) {
