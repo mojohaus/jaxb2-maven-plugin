@@ -94,11 +94,6 @@ class AbstractXsdGeneratorMojoTest {
         @Override
         protected void addResource(final Resource resource) {}
 
-        @Override
-        protected List<URL> getCompiledClassNames() {
-            return List.of();
-        }
-
         File getStaleFlagFile() {
             return getStaleFile();
         }

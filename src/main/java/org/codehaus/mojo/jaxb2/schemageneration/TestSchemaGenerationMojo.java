@@ -177,31 +177,6 @@ public class TestSchemaGenerationMojo extends AbstractXsdGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<URL> getCompiledClassNames() {
-
-        final List<Filter<File>> excludeFilters = testSchemaSourceExcludeFilters == null
-                ? STANDARD_BYTECODE_EXCLUDE_FILTERS
-                : testSchemaSourceExcludeFilters;
-        Filters.initialize(getLog(), excludeFilters);
-
-        final List<String> defaultTestSources = getProject().getTestCompileSourceRoots();
-        try {
-            return FileSystemUtilities.filterFiles(
-                    getProject().getBasedir(),
-                    testSources == null ? defaultTestSources : testSources,
-                    defaultTestSources,
-                    getLog(),
-                    "test-compiled bytecode",
-                    excludeFilters);
-        } catch (Exception e) {
-            throw new IllegalStateException("Could not resolve test classpath elements.", e);
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     protected List<String> getClasspath() throws MojoExecutionException {
 
         List<String> toReturn = null;

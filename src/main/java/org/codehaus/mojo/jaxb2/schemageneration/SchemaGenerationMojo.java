@@ -178,29 +178,6 @@ public class SchemaGenerationMojo extends AbstractXsdGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<URL> getCompiledClassNames() {
-
-        List<Filter<File>> excludeFilters =
-                schemaSourceExcludeFilters == null ? STANDARD_BYTECODE_EXCLUDE_FILTERS : schemaSourceExcludeFilters;
-        Filters.initialize(getLog(), excludeFilters);
-
-        try {
-            return FileSystemUtilities.filterFiles(
-                    getProject().getBasedir(),
-                    null,
-                    getProject().getCompileClasspathElements(),
-                    getLog(),
-                    "compiled bytecode",
-                    excludeFilters);
-        } catch (DependencyResolutionRequiredException e) {
-            throw new IllegalStateException("Could not resolve dependencies.", e);
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     protected List<URL> getSources() {
 
         final List<Filter<File>> sourceExcludes =

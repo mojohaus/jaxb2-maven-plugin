@@ -31,7 +31,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -92,26 +91,6 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
     public static final JavaDocRenderer STANDARD_JAVADOC_RENDERER = new DefaultJavaDocRenderer();
 
     /**
-     * <p>Default exclude file name suffixes for testSources, used unless overridden by an
-     * explicit configuration in the {@code testSourceExcludeSuffixes} parameter.
-     * </p>
-     * <pre>
-     *     <code>
-     *         final List&lt;Filter&lt;File&gt;&gt; schemagenTmp = new ArrayList&lt;Filter&lt;File&gt;&gt;();
-     *         schemagenTmp.addAll(AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS);
-     *         schemagenTmp.add(new PatternFileFilter(Arrays.asList("\\.java", "\\.scala", "\\.mdo"), false));
-     *         STANDARD_BYTECODE_EXCLUDE_FILTERS = Collections.unmodifiableList(schemagenTmp);
-     *     </code>
-     * </pre>
-     */
-    public static final List<Filter<File>> STANDARD_BYTECODE_EXCLUDE_FILTERS;
-
-    /**
-     * Filter list containing a PatternFileFilter including ".class" files.
-     */
-    public static final List<Filter<File>> CLASS_INCLUDE_FILTERS;
-
-    /**
      * Specification for packages which must be loaded using the SystemToolClassLoader (and not in the plugin's
      * ThreadContext ClassLoader). The SystemToolClassLoader is used by SchemaGen to process some stuff from the
      * {@code tools.jar} archive, in particular its exception types used to signal JAXB annotation Exceptions.
@@ -120,16 +99,6 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
      */
     public static final List<String> SYSTEM_TOOLS_CLASSLOADER_PACKAGES =
             Arrays.asList("com.sun.source.util", "com.sun.source.tree");
-
-    static {
-        final List<Filter<File>> schemagenTmp = new ArrayList<>();
-        schemagenTmp.addAll(AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS);
-        schemagenTmp.add(new PatternFileFilter(Arrays.asList("\\.java", "\\.scala", "\\.mdo"), false));
-        STANDARD_BYTECODE_EXCLUDE_FILTERS = Collections.unmodifiableList(schemagenTmp);
-
-        CLASS_INCLUDE_FILTERS = new ArrayList<>();
-        CLASS_INCLUDE_FILTERS.add(new PatternFileFilter(Arrays.asList("\\.class"), true));
-    }
 
     // Internal state
     private static final int SCHEMAGEN_INCORRECT_OPTIONS = -1;
@@ -639,17 +608,6 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
     protected abstract File getWorkDirectory();
 
     /**
-     * Finds a List containing URLs to compiled bytecode files within this Compilation Unit.
-     * Typically this equals the resolved files under the project's build directories, plus any
-     * JAR artifacts found on the classpath.
-     *
-     * @return A non-null List containing URLs to bytecode files within this compilation unit.
-     * Typically this equals the resolved files under the project's build directories, plus any JAR
-     * artifacts found on the classpath.
-     */
-    protected abstract List<URL> getCompiledClassNames();
-
-    /**
      * Override this method to acquire a List holding all URLs to the SchemaGen Java sources for which this
      * AbstractXsdGeneratorMojo should generate Xml Schema Descriptor files.
      *
@@ -806,124 +764,6 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                 }
             }
         }
-
-        /*
-        // 2) Find any bytecode available in the compilation unit, and add its file as a SchemaGen argument.
-        //
-        //    The algorithm is:
-        //    1) Add bytecode classpath unless its class is already added in source form.
-        //    2) SchemaGen cannot handle directory arguments, so any bytecode files in classpath directories
-        //       must be resolved.
-        //    3) All JARs in the classpath should be added as arguments to SchemaGen.
-        //
-        //    .... Gosh ...
-        //
-        for (URL current : getCompiledClassNames()) {
-            getLog().debug(" (compiled ClassName) --> " + current.toExternalForm());
-        }
-
-        Filters.initialize(getLog(), CLASS_INCLUDE_FILTERS);
-
-        final List<URL> classPathURLs = new ArrayList<URL>();
-        for (String current : getClasspath()) {
-
-            final File currentFile = new File(current);
-            if (FileSystemUtilities.EXISTING_FILE.accept(currentFile)) {
-
-                // This is a file/JAR. Simply add its path to SchemaGen's arguments.
-                classPathURLs.add(FileSystemUtilities.getUrlFor(currentFile));
-
-            } else if (FileSystemUtilities.EXISTING_DIRECTORY.accept(currentFile)) {
-
-                // Resolve all bytecode files within this directory.
-                // FileSystemUtilities.filterFiles(baseDir, )
-                if (getLog().isDebugEnabled()) {
-                    getLog().debug("TODO: Resolve and add bytecode files within: ["
-                            + FileSystemUtilities.getCanonicalPath(currentFile) + "]");
-                }
-
-                // Find the byte code files within the current directory.
-                final List<File> byteCodeFiles = new ArrayList<File>();
-                for(File currentResolvedFile : FileSystemUtilities.resolveRecursively(
-                        Arrays.asList(currentFile), null, getLog())) {
-
-                    if(Filters.matchAtLeastOnce(currentResolvedFile, CLASS_INCLUDE_FILTERS)) {
-                        byteCodeFiles.add(currentResolvedFile);
-                    }
-                }
-
-                for(File currentByteCodeFile : byteCodeFiles) {
-
-                    final String currentCanonicalPath = FileSystemUtilities.getCanonicalPath(
-                            currentByteCodeFile.getAbsoluteFile());
-
-                    final String relativized = FileSystemUtilities.relativize(currentCanonicalPath,
-                            FileSystemUtilities.getCanonicalFile(currentFile.getAbsoluteFile()));
-                    final String pathFromUserDir = FileSystemUtilities.relativize(currentCanonicalPath, userDir);
-
-                    final String className = relativized.substring(0, relativized.indexOf(".class"))
-                            .replace("/", ".")
-                            .replace(File.separator, ".");
-
-                    if(!className2SourcePath.containsKey(className)) {
-                        className2SourcePath.put(className, pathFromUserDir);
-
-                        if(getLog().isDebugEnabled()) {
-                            getLog().debug("Adding ByteCode [" + className + "] at relativized path ["
-                                    + pathFromUserDir + "]");
-                        }
-                    } else {
-                        if(getLog().isDebugEnabled()) {
-                            getLog().debug("ByteCode [" + className + "] already added. Not re-adding.");
-                        }
-                    }
-                }
-
-            } else if (getLog().isWarnEnabled()) {
-
-                final String suffix = !currentFile.exists() ? " nonexistent" : " was neither a File nor a Directory";
-                getLog().warn("Classpath part [" + current + "] " + suffix + ". Ignoring it.");
-            }
-        }
-
-        /*
-        for (URL current : getCompiledClassNames()) {
-
-            // TODO: FIX THIS!
-            // Get the class information data from the supplied URL
-            for (String currentClassPathElement : getClasspath()) {
-
-                if(getLog().isDebugEnabled()) {
-                    getLog().debug("Checking class path element: [" + currentClassPathElement + "]");
-                }
-            }
-
-            if(getLog().isDebugEnabled()) {
-                getLog().debug("Processing compiledClassName: [" + current + "]");
-            }
-
-            // Find the Java class(es) within the source.
-            final JavaProjectBuilder builder = new JavaProjectBuilder();
-            builder.setEncoding(getEncoding(true));
-            builder.addSource(current);
-
-            for (JavaSource currentSource : builder.getSources()) {
-                for (JavaClass currentClass : currentSource.getClasses()) {
-
-                    final String className = currentClass.getFullyQualifiedName();
-                    if (className2SourcePath.containsKey(className)) {
-                        if (getLog().isWarnEnabled()) {
-                            getLog().warn("Already mapped. Source class [" + className + "] within ["
-                                    + className2SourcePath.get(className)
-                                    + "]. Not overwriting with [" + className + "]");
-                        }
-                    } else {
-                        className2SourcePath.put(className, className);
-                    }
-                }
-            }
-        }
-        */
 
         if (getLog().isDebugEnabled()) {
 
