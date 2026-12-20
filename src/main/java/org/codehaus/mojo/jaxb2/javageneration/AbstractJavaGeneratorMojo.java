@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -381,47 +382,49 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
         // b) The staleFile exists and is older than one of the sources (XSD or XJB files).
         //    "Older" is determined by comparing the modification timestamp of the staleFile and the source files.
         //
-        final File staleFile = getStaleFile();
-        final String debugPrefix = "StaleFile [" + FileSystemUtilities.getCanonicalPath(staleFile) + "]";
+        final Path staleFile = getStaleFile();
+        final String debugPrefix = "StaleFile [" + FileSystemUtilities.getCanonicalPath(staleFile.toFile()) + "]";
 
-        boolean stale = !staleFile.exists();
+        boolean stale = !Files.exists(staleFile);
         if (stale) {
             getLog().debug(debugPrefix + " not found. JAXB (re-)generation required.");
         } else {
 
-            final List<File> sourceXSDs = getSources();
-            final List<File> sourceXJBs = getSourceXJBs();
+            final List<Path> sourceXSDs = getSources();
+            final List<Path> sourceXJBs = getSourceXJBs();
 
             if (getLog().isDebugEnabled()) {
                 getLog().debug(debugPrefix + " found. Checking timestamps on source XSD and XJB "
                         + "files to determine if JAXB (re-)generation is required.");
             }
 
-            final long staleFileLastModified = staleFile.lastModified();
-            for (File current : sourceXSDs) {
+            final long staleFileLastModified = FileSystemUtilities.lastModified(staleFile);
+            for (Path current : sourceXSDs) {
 
                 // An unreadable source cannot be compared with the staleFile.
                 // Re-generate to be on the safe side.
-                if (!current.exists() || (current.isFile() && !current.canRead())) {
+                // File.canRead(), unlike Files.isReadable(), ignores Windows ACLs, as this check always has.
+                final File currentFile = current.toFile();
+                if (!currentFile.exists() || (currentFile.isFile() && !currentFile.canRead())) {
                     stale = true;
                     break;
                 }
 
-                if (current.lastModified() > staleFileLastModified) {
+                if (FileSystemUtilities.lastModified(current) > staleFileLastModified) {
 
                     if (getLog().isDebugEnabled()) {
-                        getLog().debug(FileSystemUtilities.getCanonicalPath(current)
+                        getLog().debug(FileSystemUtilities.getCanonicalPath(current.toFile())
                                 + " is newer than the stale flag file.");
                     }
                     stale = true;
                 }
             }
 
-            for (File current : sourceXJBs) {
-                if (current.lastModified() > staleFileLastModified) {
+            for (Path current : sourceXJBs) {
+                if (FileSystemUtilities.lastModified(current) > staleFileLastModified) {
 
                     if (getLog().isDebugEnabled()) {
-                        getLog().debug(FileSystemUtilities.getCanonicalPath(current)
+                        getLog().debug(FileSystemUtilities.getCanonicalPath(current.toFile())
                                 + " is newer than the stale flag file.");
                     }
 
@@ -507,13 +510,13 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
                     errorMsgBuilder.append("\n+=================== [XJC Error]\n");
                     errorMsgBuilder.append("|\n");
 
-                    final List<File> sourceXSDs = getSources();
+                    final List<Path> sourceXSDs = getSources();
                     for (int i = 0; i < sourceXSDs.size(); i++) {
                         errorMsgBuilder
                                 .append("| ")
                                 .append(i)
                                 .append(": ")
-                                .append(sourceXSDs.get(i).getPath())
+                                .append(sourceXSDs.get(i))
                                 .append("\n");
                     }
 
@@ -571,16 +574,17 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
 
         Files.createDirectories(targetXsdDirectory.toPath());
 
-        for (File current : getSources()) {
+        for (Path current : getSources()) {
 
-            final File targetFile = new File(targetXsdDirectory, current.getName());
+            final File targetFile =
+                    new File(targetXsdDirectory, current.getFileName().toString());
             if (targetFile.exists()) {
 
                 // TODO: Should we throw an exception here instead?
                 getLog().warn("File [" + FileSystemUtilities.getCanonicalPath(targetFile)
-                        + "] already exists. Not copying XSD file [" + current.getPath() + "] to it.");
+                        + "] already exists. Not copying XSD file [" + current + "] to it.");
             }
-            Files.copy(current.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(current, targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -593,7 +597,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
      * @see #sourceType
      */
     @Override
-    protected abstract List<File> getSources();
+    protected abstract List<Path> getSources();
 
     /**
      * Override this method to retrieve a list of Files to all XJB files for which this
@@ -601,7 +605,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
      *
      * @return A non-null List holding binding files.
      */
-    protected abstract List<File> getSourceXJBs() throws MojoExecutionException;
+    protected abstract List<Path> getSourceXJBs() throws MojoExecutionException;
 
     /**
      * Optionally pre-processes the supplied catalog {@link File} before it is passed to XJC.
@@ -687,7 +691,7 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
             builder.withPreCompiledArguments(arguments);
         }
 
-        for (File current : getSourceXJBs()) {
+        for (Path current : getSourceXJBs()) {
 
             // Shorten the argument?
             // final String strippedXjbPath = FileSystemUtilities.relativize(
@@ -696,13 +700,15 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
             // Each XJB must be given as a separate argument.
             // If the path contains non-ASCII characters, pass it as a percent-encoded ASCII URI
             // to avoid URI syntax errors in Xerces/XJC when resolving schemas.
-            final String path = current.getAbsolutePath();
-            final String arg =
-                    FileSystemUtilities.containsNonAscii(path) ? current.toURI().toASCIIString() : path;
+            // The URI comes from File.toURI(), as XJC has always been given it.
+            final String path = current.toAbsolutePath().toString();
+            final String arg = FileSystemUtilities.containsNonAscii(path)
+                    ? current.toFile().toURI().toASCIIString()
+                    : path;
             builder.withPreCompiledArguments(Arrays.asList("-b", arg));
         }
 
-        final List<File> sourceXSDs = getSources();
+        final List<Path> sourceXSDs = getSources();
         if (sourceXSDs.isEmpty()) {
 
             // If we have no XSDs, we are not going to be able to run XJC.
@@ -712,9 +718,9 @@ public abstract class AbstractJavaGeneratorMojo extends AbstractJaxbMojo {
         } else {
 
             final List<String> unwrappedSourceXSDs = new ArrayList<>();
-            for (File current : sourceXSDs) {
+            for (Path current : sourceXSDs) {
 
-                final URI uri = current.toURI().normalize();
+                final URI uri = current.toFile().toURI().normalize();
                 final String path = new File(uri).getPath();
                 // If the path contains non-ASCII characters, pass it as a percent-encoded ASCII URI.
                 // Passing a raw filesystem path with non-ASCII characters causes Xerces' internal URI

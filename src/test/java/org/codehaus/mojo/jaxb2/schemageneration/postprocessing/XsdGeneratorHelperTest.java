@@ -12,6 +12,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.List;
@@ -350,17 +351,17 @@ class XsdGeneratorHelperTest {
         excludeFilesMatching.add(new PatternFileFilter(List.of("\\.xsd")));
         Filters.initialize(log, excludeFilesMatching);
 
-        final List<File> allSourceFiles = FileSystemUtilities.filterFiles(
+        final List<Path> allSourceFiles = FileSystemUtilities.filterFiles(
                 parentDir, null, parentDir.getAbsolutePath(), log, "allJavaFiles", excludeFilesMatching);
         assertEquals(3, allSourceFiles.size());
 
         final List<URL> urls = new ArrayList<>();
-        for (File current : allSourceFiles) {
+        for (Path current : allSourceFiles) {
             try {
-                urls.add(current.toURI().toURL());
+                urls.add(current.toFile().toURI().toURL());
             } catch (MalformedURLException e) {
                 throw new IllegalArgumentException(
-                        "Could not convert file [" + current.getAbsolutePath() + "] to a URL", e);
+                        "Could not convert file [" + current.toAbsolutePath() + "] to a URL", e);
             }
         }
         assertEquals(3, urls.size());
@@ -410,17 +411,17 @@ class XsdGeneratorHelperTest {
         excludeFilesMatching.add(new PatternFileFilter(List.of("\\.xsd")));
         Filters.initialize(log, excludeFilesMatching);
 
-        final List<File> allSourceFiles = FileSystemUtilities.filterFiles(
+        final List<Path> allSourceFiles = FileSystemUtilities.filterFiles(
                 parentDir, null, parentDir.getAbsolutePath(), log, "allJavaFiles", excludeFilesMatching);
         assertEquals(2, allSourceFiles.size());
 
         final List<URL> urls = new ArrayList<>();
-        for (File current : allSourceFiles) {
+        for (Path current : allSourceFiles) {
             try {
-                urls.add(current.toURI().toURL());
+                urls.add(current.toFile().toURI().toURL());
             } catch (MalformedURLException e) {
                 throw new IllegalArgumentException(
-                        "Could not convert file [" + current.getAbsolutePath() + "] to a URL", e);
+                        "Could not convert file [" + current.toAbsolutePath() + "] to a URL", e);
             }
         }
         assertEquals(2, urls.size());

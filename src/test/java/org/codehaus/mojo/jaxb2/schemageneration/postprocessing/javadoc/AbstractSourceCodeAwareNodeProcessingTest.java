@@ -15,8 +15,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -327,11 +327,12 @@ public abstract class AbstractSourceCodeAwareNodeProcessingTest {
 
     private List<File> resolveSourceFiles() {
 
-        final List<File> sourceDirs = Arrays.asList(new File(basedir, "src/main/java"), testJavaDir);
-        final List<File> candidates = FileSystemUtilities.resolveRecursively(sourceDirs, null, log);
+        final List<Path> sourceDirs = List.of(new File(basedir, "src/main/java").toPath(), testJavaDir.toPath());
+        final List<Path> candidates = FileSystemUtilities.resolveRecursively(sourceDirs, null, log);
         final List<File> toReturn = new ArrayList<>();
 
-        for (File current : candidates) {
+        for (Path candidate : candidates) {
+            final File current = candidate.toFile();
             for (Class<?> currentClass : jaxbClasses) {
 
                 final String expectedFileName = currentClass.getSimpleName() + ".java";

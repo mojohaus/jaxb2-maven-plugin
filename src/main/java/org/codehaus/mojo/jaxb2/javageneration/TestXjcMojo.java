@@ -20,6 +20,7 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -262,7 +263,7 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<File> getSources() {
+    protected List<Path> getSources() {
 
         final List<Filter<File>> excludePatterns =
                 testSourceExcludeFilters == null ? STANDARD_TEST_SOURCE_EXCLUDE_FILTERS : testSourceExcludeFilters;
@@ -282,7 +283,7 @@ public class TestXjcMojo extends AbstractJavaGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<File> getSourceXJBs() {
+    protected List<Path> getSourceXJBs() {
 
         final List<Filter<File>> excludePatterns =
                 testXjbExcludeFilters == null ? STANDARD_TEST_XJB_EXCLUDE_FILTERS : testXjbExcludeFilters;

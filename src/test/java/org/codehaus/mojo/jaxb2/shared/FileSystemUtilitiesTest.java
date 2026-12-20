@@ -6,6 +6,7 @@ import java.net.URL;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -117,11 +118,11 @@ class FileSystemUtilitiesTest {
         final String aNonExistentRelativePath = "canonicals/doesNotExist.pdf";
 
         // Act
-        final File absoluteFile = FileSystemUtilities.getExistingFile(absolutePath, null);
-        final File nonExistentAbsoluteFile = FileSystemUtilities.getExistingFile(aNonExistentAbsolutePath, null);
+        final Path absoluteFile = FileSystemUtilities.getExistingFile(absolutePath, null);
+        final Path nonExistentAbsoluteFile = FileSystemUtilities.getExistingFile(aNonExistentAbsolutePath, null);
 
-        final File relativeFile = FileSystemUtilities.getExistingFile(relativePath, fsUtilitiesDirectory);
-        final File nonExistentRelativeFile =
+        final Path relativeFile = FileSystemUtilities.getExistingFile(relativePath, fsUtilitiesDirectory);
+        final Path nonExistentRelativeFile =
                 FileSystemUtilities.getExistingFile(aNonExistentRelativePath, fsUtilitiesDirectory);
 
         // Assert
@@ -133,7 +134,7 @@ class FileSystemUtilitiesTest {
 
     @Test
     void validateExceptionOnNullFileListWhenResolvingFilesAndRemovingExclusions() {
-        final List<File> incorrectNullFileList = null;
+        final List<Path> incorrectNullFileList = null;
         assertThrows(
                 NullPointerException.class,
                 () ->
@@ -147,7 +148,7 @@ class FileSystemUtilitiesTest {
 
         // Assemble
         final URL aDirURL = getClass().getClassLoader().getResource("testdata/shared/filefilter/exclusion");
-        final File dir = new File(aDirURL.getPath());
+        final Path dir = new File(aDirURL.getPath()).toPath();
 
         final List<Filter<File>> textFiles = PatternFileFilter.createIncludeFilterList(log, "\\.txt");
         final List<Filter<File>> xmlFiles = PatternFileFilter.createIncludeFilterList(log, "\\.xml");
@@ -156,13 +157,13 @@ class FileSystemUtilitiesTest {
         // Act & Assert
         assertEquals(2, FileSystemUtilities.listFiles(dir, allFiles, log).size());
 
-        final List<File> textFilesList = FileSystemUtilities.listFiles(dir, textFiles, log);
+        final List<Path> textFilesList = FileSystemUtilities.listFiles(dir, textFiles, log);
         assertEquals(1, textFilesList.size());
-        assertEquals("TextFile.txt", textFilesList.get(0).getName());
+        assertEquals("TextFile.txt", textFilesList.get(0).getFileName().toString());
 
-        final List<File> xmlFilesList = FileSystemUtilities.listFiles(dir, xmlFiles, log);
+        final List<Path> xmlFilesList = FileSystemUtilities.listFiles(dir, xmlFiles, log);
         assertEquals(1, xmlFilesList.size());
-        assertEquals("AnXmlFile.xml", xmlFilesList.get(0).getName());
+        assertEquals("AnXmlFile.xml", xmlFilesList.get(0).getFileName().toString());
     }
 
     @Test
@@ -171,7 +172,7 @@ class FileSystemUtilitiesTest {
 
         // Assemble
         final URL aDirURL = getClass().getClassLoader().getResource("testdata/shared/filefilter/exclusion");
-        final File exclusionDir = new File(aDirURL.getPath());
+        final Path exclusionDir = new File(aDirURL.getPath()).toPath();
 
         final List<Filter<File>> noTextFiles = PatternFileFilter.createExcludeFilterList(log, "\\.txt");
         final List<Filter<File>> noXmlFiles = PatternFileFilter.createExcludeFilterList(log, "\\.xml");
@@ -181,13 +182,13 @@ class FileSystemUtilitiesTest {
         assertEquals(
                 0, FileSystemUtilities.listFiles(exclusionDir, noFiles, log).size());
 
-        final List<File> noXmlFilesList = FileSystemUtilities.listFiles(exclusionDir, noXmlFiles, log);
+        final List<Path> noXmlFilesList = FileSystemUtilities.listFiles(exclusionDir, noXmlFiles, log);
         assertEquals(1, noXmlFilesList.size());
-        assertEquals("TextFile.txt", noXmlFilesList.get(0).getName());
+        assertEquals("TextFile.txt", noXmlFilesList.get(0).getFileName().toString());
 
-        final List<File> noTextFilesList = FileSystemUtilities.listFiles(exclusionDir, noTextFiles, log);
+        final List<Path> noTextFilesList = FileSystemUtilities.listFiles(exclusionDir, noTextFiles, log);
         assertEquals(1, noTextFilesList.size());
-        assertEquals("AnXmlFile.xml", noTextFilesList.get(0).getName());
+        assertEquals("AnXmlFile.xml", noTextFilesList.get(0).getFileName().toString());
     }
 
     @Test
@@ -197,18 +198,18 @@ class FileSystemUtilitiesTest {
         final URL fileFilterDirUrl = getClass().getClassLoader().getResource("testdata/shared/filefilter");
         final File fileFilterDir = new File(fileFilterDirUrl.getPath());
 
-        final List<File> fileList = new ArrayList<>();
-        fileList.add(fsUtilitiesDirectory);
-        fileList.add(fileFilterDir);
+        final List<Path> fileList = new ArrayList<>();
+        fileList.add(fsUtilitiesDirectory.toPath());
+        fileList.add(fileFilterDir.toPath());
 
         final List<Filter<File>> noTextFilesPattern = PatternFileFilter.createIncludeFilterList(log, "\\.txt");
 
         // Act
-        final List<File> result = FileSystemUtilities.resolveRecursively(fileList, noTextFilesPattern, log);
+        final List<Path> result = FileSystemUtilities.resolveRecursively(fileList, noTextFilesPattern, log);
 
         // Assert
         assertEquals(1, result.size());
-        assertEquals("AnXmlFile.xml", result.get(0).getName());
+        assertEquals("AnXmlFile.xml", result.get(0).getFileName().toString());
     }
 
     @Test
@@ -218,22 +219,18 @@ class FileSystemUtilitiesTest {
         final URL fileFilterDirUrl = getClass().getClassLoader().getResource("testdata/shared/standard/exclusions");
         final File fileFilterDir = new File(fileFilterDirUrl.getPath());
 
-        final List<File> fileList = new ArrayList<>();
-        fileList.add(fileFilterDir);
+        final List<Path> fileList = new ArrayList<>();
+        fileList.add(fileFilterDir.toPath());
 
         final List<Filter<File>> standardExcludeFilters = AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS;
         Filters.initialize(log, standardExcludeFilters);
 
         // Act
-        final List<File> result = FileSystemUtilities.resolveRecursively(fileList, standardExcludeFilters, log);
+        final List<Path> result = FileSystemUtilities.resolveRecursively(fileList, standardExcludeFilters, log);
 
         // Assert
-        final StringBuilder builder = new StringBuilder();
-        for (File current : result) {
-            builder.append(current.getPath() + ", ");
-        }
-        assertEquals(1, result.size());
-        assertEquals("someFile.log", result.get(0).getName());
+        assertEquals(1, result.size(), String.valueOf(result));
+        assertEquals("someFile.log", result.get(0).getFileName().toString());
     }
 
     @Test
@@ -251,10 +248,10 @@ class FileSystemUtilitiesTest {
         Filters.initialize(log, excludeFilters);
 
         // Act
-        final List<File> result = FileSystemUtilities.resolveRecursively(Arrays.asList(xsdDir), excludeFilters, log);
+        final List<Path> result = FileSystemUtilities.resolveRecursively(List.of(xsdDir.toPath()), excludeFilters, log);
 
         // Assert: a file is excluded when any of the filters matches it
-        assertEquals(Arrays.asList(schema), result);
+        assertEquals(List.of(schema.toPath()), result);
     }
 
     @Test
@@ -270,12 +267,12 @@ class FileSystemUtilitiesTest {
         Filters.initialize(log, excludeFilters);
 
         // Act
-        final List<File> result = FileSystemUtilities.resolveRecursively(Arrays.asList(xjbDir), excludeFilters, log);
+        final List<Path> result = FileSystemUtilities.resolveRecursively(List.of(xjbDir.toPath()), excludeFilters, log);
 
         // Assert
         assertEquals(2, result.size(), String.valueOf(result));
-        assertTrue(result.contains(xjb));
-        assertTrue(result.contains(xml));
+        assertTrue(result.contains(xjb.toPath()));
+        assertTrue(result.contains(xml.toPath()));
     }
 
     private static File touch(final File directory, final String name) throws IOException {
@@ -291,10 +288,10 @@ class FileSystemUtilitiesTest {
         final File fileFilterDir = new File(fileFilterDirUrl.getPath());
         final File depsPropertiesFile = new File(fileFilterDir.getParentFile(), "deps1.properties");
 
-        final List<File> fileList = new ArrayList<>();
-        fileList.add(fsUtilitiesDirectory);
-        fileList.add(fileFilterDir);
-        fileList.add(depsPropertiesFile);
+        final List<Path> fileList = new ArrayList<>();
+        fileList.add(fsUtilitiesDirectory.toPath());
+        fileList.add(fileFilterDir.toPath());
+        fileList.add(depsPropertiesFile.toPath());
 
         final List<Filter<File>> matchTextFiles = PatternFileFilter.createIncludeFilterList(log, "\\.txt");
         final List<Filter<File>> matchXmlFiles = PatternFileFilter.createIncludeFilterList(log, "\\.xml");
@@ -302,10 +299,10 @@ class FileSystemUtilitiesTest {
                 PatternFileFilter.createIncludeFilterList(log, "\\.nonexistent");
 
         // Act
-        final List<File> noTextFiles = FileSystemUtilities.resolveRecursively(fileList, matchTextFiles, log);
-        final List<File> noXmlFiles = FileSystemUtilities.resolveRecursively(fileList, matchXmlFiles, log);
-        final List<File> allFiles = FileSystemUtilities.resolveRecursively(fileList, matchNonexistentFiles, log);
-        final List<File> noFilterFiles = FileSystemUtilities.resolveRecursively(fileList, null, log);
+        final List<Path> noTextFiles = FileSystemUtilities.resolveRecursively(fileList, matchTextFiles, log);
+        final List<Path> noXmlFiles = FileSystemUtilities.resolveRecursively(fileList, matchXmlFiles, log);
+        final List<Path> allFiles = FileSystemUtilities.resolveRecursively(fileList, matchNonexistentFiles, log);
+        final List<Path> noFilterFiles = FileSystemUtilities.resolveRecursively(fileList, null, log);
 
         // Assert
         assertEquals(2, noTextFiles.size());
@@ -375,14 +372,14 @@ class FileSystemUtilitiesTest {
         final List<Filter<File>> excludeTextFiles = PatternFileFilter.createIncludeFilterList(log, "txt");
 
         // Act
-        final List<File> result = FileSystemUtilities.filterFiles(
+        final List<Path> result = FileSystemUtilities.filterFiles(
                 basedir, null, "filefilter/exclusion", log, "testFiles", excludeTextFiles);
 
         // Assert
         assertEquals(1, result.size());
 
-        final File theFile = result.get(0);
-        assertEquals("AnXmlFile.xml", theFile.getName());
+        final Path theFile = result.get(0);
+        assertEquals("AnXmlFile.xml", theFile.getFileName().toString());
     }
 
     @Test
@@ -397,13 +394,13 @@ class FileSystemUtilitiesTest {
         final List<Filter<File>> excludeTextFiles = PatternFileFilter.createIncludeFilterList(log, "\\.txt");
 
         // Act
-        final List<File> result = FileSystemUtilities.filterFiles(
+        final List<Path> result = FileSystemUtilities.filterFiles(
                 basedir, sources, "filefilter/exclusion", log, "testFiles", excludeTextFiles);
 
         // Assert: both files were named explicitly, so the pattern matching TextFile.txt does not drop it.
         assertEquals(
                 Arrays.asList("AnXmlFile.xml", "TextFile.txt"),
-                result.stream().map(File::getName).collect(Collectors.toList()));
+                result.stream().map(p -> p.getFileName().toString()).collect(Collectors.toList()));
     }
 
     @Test
@@ -420,14 +417,14 @@ class FileSystemUtilitiesTest {
         final List<String> sources = Arrays.asList("src/main/xsd", "src/main/xsd/orders.xml");
 
         // Act
-        final List<File> result = FileSystemUtilities.filterFiles(
+        final List<Path> result = FileSystemUtilities.filterFiles(
                 basedir, sources, "src/main/xsd", log, "sources", AbstractJaxbMojo.STANDARD_EXCLUDE_FILTERS);
 
         // Assert: the standard filters still drop orders.xml, notes.txt and README.md found in the directory,
         // while orders.xml is used because it is listed by name.
         assertEquals(
                 Arrays.asList("address.xsd", "orders.xml"),
-                result.stream().map(File::getName).sorted().collect(Collectors.toList()));
+                result.stream().map(p -> p.getFileName().toString()).sorted().collect(Collectors.toList()));
     }
 
     @Test
@@ -519,14 +516,15 @@ class FileSystemUtilitiesTest {
     // Private helpers
     //
 
-    private List<String> getRelativeCanonicalPaths(final List<File> fileList, final File cutoff) {
+    private List<String> getRelativeCanonicalPaths(final List<Path> fileList, final File cutoff) {
 
         final String cutoffPath = FileSystemUtilities.getCanonicalPath(cutoff).replace(File.separator, "/");
         final List<String> toReturn = new ArrayList<>();
 
-        for (File current : fileList) {
+        for (Path current : fileList) {
 
-            final String canPath = FileSystemUtilities.getCanonicalPath(current).replace(File.separator, "/");
+            final String canPath =
+                    FileSystemUtilities.getCanonicalPath(current.toFile()).replace(File.separator, "/");
             if (!canPath.startsWith(cutoffPath)) {
                 throw new IllegalArgumentException("Illegal cutoff provided. Cutoff: [" + cutoffPath
                         + "] must be a parent to CanonicalPath [" + canPath + "]");

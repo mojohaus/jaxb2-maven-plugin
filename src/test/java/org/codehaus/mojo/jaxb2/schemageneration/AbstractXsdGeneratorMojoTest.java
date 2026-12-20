@@ -20,12 +20,14 @@ package org.codehaus.mojo.jaxb2.schemageneration;
  */
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 import org.apache.maven.model.Resource;
 import org.codehaus.mojo.jaxb2.BufferingLog;
@@ -42,7 +44,7 @@ class AbstractXsdGeneratorMojoTest {
 
     private static class TestableXsdGeneratorMojo extends AbstractXsdGeneratorMojo {
         private File outputDirectory;
-        private List<File> sources = List.of();
+        private List<Path> sources = List.of();
 
         void setOutputDirectory(final File outputDirectory) {
             this.outputDirectory = outputDirectory;
@@ -53,11 +55,11 @@ class AbstractXsdGeneratorMojoTest {
         }
 
         void setSources(final List<File> sources) {
-            this.sources = sources;
+            this.sources = sources.stream().map(File::toPath).collect(Collectors.toList());
         }
 
         @Override
-        protected List<File> getSources() {
+        protected List<Path> getSources() {
             return sources;
         }
 
@@ -93,7 +95,7 @@ class AbstractXsdGeneratorMojoTest {
         protected void addResource(final Resource resource) {}
 
         File getStaleFlagFile() {
-            return getStaleFile();
+            return getStaleFile().toFile();
         }
     }
 

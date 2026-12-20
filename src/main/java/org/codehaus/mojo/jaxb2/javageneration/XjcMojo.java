@@ -22,6 +22,7 @@ package org.codehaus.mojo.jaxb2.javageneration;
 import javax.inject.Inject;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -381,7 +382,7 @@ public class XjcMojo extends AbstractJavaGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<File> getSources() {
+    protected List<Path> getSources() {
 
         final List<Filter<File>> excludePatterns =
                 xjcSourceExcludeFilters == null ? STANDARD_SOURCE_EXCLUDE_FILTERS : xjcSourceExcludeFilters;
@@ -400,13 +401,13 @@ public class XjcMojo extends AbstractJavaGeneratorMojo {
      * {@inheritDoc}
      */
     @Override
-    protected List<File> getSourceXJBs() throws MojoExecutionException {
+    protected List<Path> getSourceXJBs() throws MojoExecutionException {
 
         final List<Filter<File>> excludePatterns =
                 xjbExcludeFilters == null ? STANDARD_XJB_EXCLUDE_FILTERS : xjbExcludeFilters;
         Filters.initialize(getLog(), excludePatterns);
 
-        final List<File> bindings = new ArrayList<>(FileSystemUtilities.filterFiles(
+        final List<Path> bindings = new ArrayList<>(FileSystemUtilities.filterFiles(
                 getProject().getBasedir(),
                 xjbSources,
                 STANDARD_XJB_DIRECTORY,
@@ -414,7 +415,9 @@ public class XjcMojo extends AbstractJavaGeneratorMojo {
                 "xjbSources",
                 excludePatterns));
 
-        bindings.addAll(resolveEpisodeBindings());
+        for (File current : resolveEpisodeBindings()) {
+            bindings.add(current.toPath());
+        }
         return bindings;
     }
 

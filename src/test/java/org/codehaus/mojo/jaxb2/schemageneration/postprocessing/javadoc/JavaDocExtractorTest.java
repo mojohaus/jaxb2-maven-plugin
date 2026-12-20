@@ -4,9 +4,9 @@ import java.io.File;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -79,8 +79,8 @@ class JavaDocExtractorTest {
 
         // Assemble
         final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
-        final List<File> sourceDirs = Arrays.asList(javaDocBasicDir);
-        final List<File> sourceFiles = FileSystemUtilities.resolveRecursively(sourceDirs, null, log);
+        final List<Path> sourceDirs = List.of(javaDocBasicDir.toPath());
+        final List<File> sourceFiles = toFiles(FileSystemUtilities.resolveRecursively(sourceDirs, null, log));
 
         // Act
         unitUnderTest.addSourceFiles(sourceFiles);
@@ -334,8 +334,8 @@ class JavaDocExtractorTest {
         final String processMethodPath = "basic.NodeProcessor#process(org.w3c.dom.Node)";
 
         final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
-        final List<File> sourceDirs = List.of(javaDocBasicDir);
-        final List<File> sourceFiles = FileSystemUtilities.resolveRecursively(sourceDirs, null, log);
+        final List<Path> sourceDirs = List.of(javaDocBasicDir.toPath());
+        final List<File> sourceFiles = toFiles(FileSystemUtilities.resolveRecursively(sourceDirs, null, log));
 
         // Act
         unitUnderTest.addSourceFiles(sourceFiles);
@@ -696,8 +696,10 @@ class JavaDocExtractorTest {
         unitUnderTest.setEncoding("UTF-8");
 
         // Convert the supplied directory Files to a List
-        final List<File> sourceDirs = new ArrayList<>();
-        Collections.addAll(sourceDirs, sourceFileDirectories);
+        final List<Path> sourceDirs = new ArrayList<>();
+        for (File current : sourceFileDirectories) {
+            sourceDirs.add(current.toPath());
+        }
 
         // Exclude any ".xsd" files found within the source directory files given
         final List<Filter<File>> excludeFilesMatching = new ArrayList<>();
@@ -705,7 +707,8 @@ class JavaDocExtractorTest {
         Filters.initialize(log, excludeFilesMatching);
 
         // Find all normal Files not being ".xsd" files below the supplied sourceDirs
-        final List<File> sourceFiles = FileSystemUtilities.resolveRecursively(sourceDirs, excludeFilesMatching, log);
+        final List<File> sourceFiles =
+                toFiles(FileSystemUtilities.resolveRecursively(sourceDirs, excludeFilesMatching, log));
         assertEquals(expectedNumberOfFiles, sourceFiles.size());
 
         // Add the found files as source files
@@ -847,8 +850,8 @@ class JavaDocExtractorTest {
         final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
         unitUnderTest.setEncoding("UTF-8");
 
-        final List<File> sourceDirs = Arrays.asList(javaDocMarkdownDir);
-        final List<File> sourceFiles = FileSystemUtilities.resolveRecursively(sourceDirs, null, log);
+        final List<Path> sourceDirs = List.of(javaDocMarkdownDir.toPath());
+        final List<File> sourceFiles = toFiles(FileSystemUtilities.resolveRecursively(sourceDirs, null, log));
 
         // Act
         unitUnderTest.addSourceFiles(sourceFiles);
@@ -905,5 +908,13 @@ class JavaDocExtractorTest {
             index += needle.length();
         }
         return count;
+    }
+
+    private static List<File> toFiles(final List<Path> paths) {
+        final List<File> toReturn = new ArrayList<>();
+        for (Path current : paths) {
+            toReturn.add(current.toFile());
+        }
+        return toReturn;
     }
 }

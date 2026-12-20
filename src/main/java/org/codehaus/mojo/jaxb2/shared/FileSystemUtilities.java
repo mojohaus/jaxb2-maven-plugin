@@ -24,6 +24,8 @@ import java.io.FileFilter;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -134,10 +136,10 @@ public final class FileSystemUtilities {
      * @param path    A non-null path which will be used to find an existing file or directory.
      * @param baseDir A directory to which the path will be appended to search for the existing file or directory in
      *                case the file was nonexistent when interpreted as an absolute path.
-     * @return either a canonical File for the path, or {@code null} if no file or directory matched
+     * @return either the canonical path of the file, or {@code null} if no file or directory matched
      * the supplied path and baseDir.
      */
-    public static File getExistingFile(final String path, final File baseDir) {
+    public static Path getExistingFile(final String path, final File baseDir) {
 
         // Check sanity
         Validate.notEmpty(path, "path");
@@ -162,7 +164,26 @@ public final class FileSystemUtilities {
         }
 
         // The path provided did not point to an existing File or Directory.
-        return toReturn;
+        return toReturn == null ? null : toReturn.toPath();
+    }
+
+    /**
+     * Retrieves the last modification time of the supplied path, as {@link File#lastModified()} does.
+     *
+     * @param path A non-null path.
+     * @return The last modification time in milliseconds since the epoch, or {@code 0} if the file does not
+     * exist or its time cannot be read.
+     */
+    public static long lastModified(final Path path) {
+
+        // Check sanity
+        Validate.notNull(path, "path");
+
+        try {
+            return Files.getLastModifiedTime(path).toMillis();
+        } catch (IOException e) {
+            return 0L;
+        }
     }
 
     /**
@@ -206,7 +227,7 @@ public final class FileSystemUtilities {
      * are given) which do not match the supplied Java Regular excludePatterns, sorted by canonical path.
      */
     @SuppressWarnings("all")
-    public static List<File> filterFiles(
+    public static List<Path> filterFiles(
             final File baseDir,
             final List<String> sources,
             final List<String> standardDirectories,
@@ -214,10 +235,10 @@ public final class FileSystemUtilities {
             final String fileTypeDescription,
             final List<Filter<File>> excludePatterns) {
 
-        final SortedMap<String, File> pathToResolvedSourceMap = new TreeMap<>();
+        final SortedMap<String, Path> pathToResolvedSourceMap = new TreeMap<>();
 
         for (String current : standardDirectories) {
-            for (File currentResolvedSource : FileSystemUtilities.filterFiles(
+            for (Path currentResolvedSource : FileSystemUtilities.filterFiles(
                     baseDir,
                     sources,
                     FileSystemUtilities.relativize(current, baseDir, true),
@@ -227,14 +248,14 @@ public final class FileSystemUtilities {
 
                 // Add the source
                 pathToResolvedSourceMap.put(
-                        FileSystemUtilities.getCanonicalPath(currentResolvedSource), currentResolvedSource);
+                        FileSystemUtilities.getCanonicalPath(currentResolvedSource.toFile()), currentResolvedSource);
             }
         }
 
         // Absolute and normalized, as the file of its file: URL used to be.
-        final List<File> toReturn = new ArrayList<>();
-        for (File current : pathToResolvedSourceMap.values()) {
-            toReturn.add(new File(current.toURI().normalize()));
+        final List<Path> toReturn = new ArrayList<>();
+        for (Path current : pathToResolvedSourceMap.values()) {
+            toReturn.add(current.toAbsolutePath().normalize());
         }
 
         if (log.isDebugEnabled()) {
@@ -312,7 +333,7 @@ public final class FileSystemUtilities {
      * standardDirectory, if no explicit sources are given) which do not match the supplied excludeFilters.
      */
     @SuppressWarnings("CheckStyle")
-    public static List<File> filterFiles(
+    public static List<Path> filterFiles(
             final File baseDir,
             final List<String> sources,
             final String standardDirectory,
@@ -337,16 +358,15 @@ public final class FileSystemUtilities {
         }
 
         // First, remove the non-existent sources.
-        List<File> existingSources = new ArrayList<>();
+        List<Path> existingSources = new ArrayList<>();
         for (String current : effectiveSources) {
 
-            final File existingFile = FileSystemUtilities.getExistingFile(current, baseDir);
+            final Path existingFile = FileSystemUtilities.getExistingFile(current, baseDir);
             if (existingFile != null) {
                 existingSources.add(existingFile);
 
                 if (log.isDebugEnabled()) {
-                    log.debug("Accepted configured " + fileTypeDescription + " ["
-                            + FileSystemUtilities.getCanonicalFile(existingFile) + "]");
+                    log.debug("Accepted configured " + fileTypeDescription + " [" + existingFile + "]");
                 }
             } else {
                 if (log.isInfoEnabled()) {
@@ -368,9 +388,9 @@ public final class FileSystemUtilities {
         }
 
         // A file named in the sources is used as given; the exclude filters apply to files found in directories.
-        final List<File> toReturn = new ArrayList<>();
-        for (File current : existingSources) {
-            if (EXISTING_FILE.accept(current)) {
+        final List<Path> toReturn = new ArrayList<>();
+        for (Path current : existingSources) {
+            if (isExistingFile(current)) {
                 toReturn.add(current);
             } else {
                 toReturn.addAll(FileSystemUtilities.resolveRecursively(List.of(current), excludeFilters, log));
@@ -393,18 +413,19 @@ public final class FileSystemUtilities {
      * @return All files in (or files in subdirectories of directories provided in) the files List, provided that each
      * file is accepted by an ExclusionRegExpFileFilter.
      */
-    public static List<File> filterFiles(final List<File> files, final Filter<File> acceptFilter, final Log log) {
+    public static List<Path> filterFiles(final List<Path> files, final Filter<File> acceptFilter, final Log log) {
 
         // Check sanity
         Validate.notNull(files, "files");
 
-        final List<File> toReturn = new ArrayList<>();
+        final List<Path> toReturn = new ArrayList<>();
 
         if (!files.isEmpty()) {
-            for (File current : files) {
+            for (Path current : files) {
 
-                final boolean isAcceptedFile = EXISTING_FILE.accept(current) && acceptFilter.accept(current);
-                final boolean isAcceptedDirectory = EXISTING_DIRECTORY.accept(current) && acceptFilter.accept(current);
+                final boolean isAcceptedFile = isExistingFile(current) && acceptFilter.accept(current.toFile());
+                final boolean isAcceptedDirectory =
+                        isExistingDirectory(current) && acceptFilter.accept(current.toFile());
 
                 if (isAcceptedFile) {
                     toReturn.add(current);
@@ -433,8 +454,8 @@ public final class FileSystemUtilities {
      * @return All files in (or files in subdirectories of directories provided in) the files List, provided that each
      * file is accepted by an ExclusionRegExpFileFilter.
      */
-    public static List<File> resolveRecursively(
-            final List<File> files, final List<Filter<File>> exclusionFilters, final Log log) {
+    public static List<Path> resolveRecursively(
+            final List<Path> files, final List<Filter<File>> exclusionFilters, final Log log) {
 
         // Check sanity
         Validate.notNull(files, "files");
@@ -442,15 +463,15 @@ public final class FileSystemUtilities {
         final List<Filter<File>> effectiveExclusions =
                 exclusionFilters == null ? new ArrayList<Filter<File>>() : exclusionFilters;
 
-        final List<File> toReturn = new ArrayList<>();
+        final List<Path> toReturn = new ArrayList<>();
 
         if (!files.isEmpty()) {
-            for (File current : files) {
+            for (Path current : files) {
 
                 final boolean isAcceptedFile =
-                        EXISTING_FILE.accept(current) && Filters.noFilterMatches(current, effectiveExclusions);
+                        isExistingFile(current) && Filters.noFilterMatches(current.toFile(), effectiveExclusions);
                 final boolean isAcceptedDirectory =
-                        EXISTING_DIRECTORY.accept(current) && Filters.noFilterMatches(current, effectiveExclusions);
+                        isExistingDirectory(current) && Filters.noFilterMatches(current.toFile(), effectiveExclusions);
 
                 if (isAcceptedFile) {
                     toReturn.add(current);
@@ -590,7 +611,7 @@ public final class FileSystemUtilities {
      * least one Filter accepts them.
      */
     @SuppressWarnings("all")
-    public static List<File> listFiles(final File fileOrDir, final List<Filter<File>> fileFilters, final Log log) {
+    public static List<Path> listFiles(final Path fileOrDir, final List<Filter<File>> fileFilters, final Log log) {
         return listFiles(fileOrDir, fileFilters, false, log);
     }
 
@@ -610,8 +631,8 @@ public final class FileSystemUtilities {
      * least one Filter accepts them.
      */
     @SuppressWarnings("all")
-    public static List<File> listFiles(
-            final File fileOrDir,
+    public static List<Path> listFiles(
+            final Path fileOrDir,
             final List<Filter<File>> fileFilters,
             final boolean excludeFilterOperation,
             final Log log) {
@@ -619,22 +640,31 @@ public final class FileSystemUtilities {
         // Check sanity
         Validate.notNull(log, "log");
         Validate.notNull(fileFilters, "fileFilters");
-        final List<File> toReturn = new ArrayList<>();
+        final List<Path> toReturn = new ArrayList<>();
 
-        if (EXISTING_FILE.accept(fileOrDir)) {
+        if (isExistingFile(fileOrDir)) {
             checkAndAdd(toReturn, fileOrDir, fileFilters, excludeFilterOperation, log);
-        } else if (EXISTING_DIRECTORY.accept(fileOrDir)) {
+        } else if (isExistingDirectory(fileOrDir)) {
 
-            final File[] listedFiles = fileOrDir.listFiles();
+            // A directory that cannot be listed contributes no files.
+            final List<Path> listedFiles = new ArrayList<>();
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(fileOrDir)) {
+                for (Path current : stream) {
+                    listedFiles.add(current);
+                }
+            } catch (IOException | DirectoryIteratorException e) {
+                listedFiles.clear();
+                if (log.isDebugEnabled()) {
+                    log.debug("Could not list directory [" + fileOrDir + "]: " + e.getMessage());
+                }
+            }
 
-            if (listedFiles != null) {
-                for (File current : listedFiles) {
+            for (Path current : listedFiles) {
 
-                    // Typically, hidden directories start with '.'
-                    // Except them from automagic filtering.
-                    if (current.getName().charAt(0) != '.') {
-                        checkAndAdd(toReturn, current, fileFilters, excludeFilterOperation, log);
-                    }
+                // Typically, hidden directories start with '.'
+                // Except them from automagic filtering.
+                if (current.getFileName().toString().charAt(0) != '.') {
+                    checkAndAdd(toReturn, current, fileFilters, excludeFilterOperation, log);
                 }
             }
         }
@@ -648,8 +678,8 @@ public final class FileSystemUtilities {
     //
 
     private static void checkAndAdd(
-            final List<File> toPopulate,
-            final File current,
+            final List<Path> toPopulate,
+            final Path current,
             final List<Filter<File>> fileFilters,
             final boolean excludeFilterOperation,
             final Log log) {
@@ -663,17 +693,17 @@ public final class FileSystemUtilities {
         //
         final boolean noFilters = fileFilters == null || fileFilters.isEmpty();
         final boolean addFile = excludeFilterOperation
-                ? noFilters || Filters.noFilterMatches(current, fileFilters)
-                : noFilters || Filters.matchAtLeastOnce(current, fileFilters);
+                ? noFilters || Filters.noFilterMatches(current.toFile(), fileFilters)
+                : noFilters || Filters.matchAtLeastOnce(current.toFile(), fileFilters);
         final String logPrefix =
-                (addFile ? "Accepted " : "Rejected ") + (current.isDirectory() ? "directory" : "file") + " [";
+                (addFile ? "Accepted " : "Rejected ") + (current.toFile().isDirectory() ? "directory" : "file") + " [";
 
         if (addFile) {
             toPopulate.add(current);
         }
 
         if (log.isDebugEnabled()) {
-            log.debug(logPrefix + getCanonicalPath(current) + "]");
+            log.debug(logPrefix + getCanonicalPath(current.toFile()) + "]");
         }
     }
 
@@ -697,20 +727,29 @@ public final class FileSystemUtilities {
         }
     }
 
+    // File.isFile() accepts files that NIO reports as "other" on Windows, such as reparse-point placeholders.
+    private static boolean isExistingFile(final Path candidate) {
+        return candidate != null && EXISTING_FILE.accept(candidate.toFile());
+    }
+
+    private static boolean isExistingDirectory(final Path candidate) {
+        return candidate != null && EXISTING_DIRECTORY.accept(candidate.toFile());
+    }
+
     private static void recurseAndPopulate(
-            final List<File> toPopulate,
+            final List<Path> toPopulate,
             final List<Filter<File>> fileFilters,
-            final File aDirectory,
+            final Path aDirectory,
             final boolean excludeOperation,
             final Log log) {
 
-        final List<File> files = listFiles(aDirectory, fileFilters, excludeOperation, log);
-        for (File current : files) {
-            if (EXISTING_FILE.accept(current)) {
+        final List<Path> files = listFiles(aDirectory, fileFilters, excludeOperation, log);
+        for (Path current : files) {
+            if (isExistingFile(current)) {
                 toPopulate.add(current);
             }
 
-            if (EXISTING_DIRECTORY.accept(current)) {
+            if (isExistingDirectory(current)) {
                 recurseAndPopulate(toPopulate, fileFilters, current, excludeOperation, log);
             }
         }
