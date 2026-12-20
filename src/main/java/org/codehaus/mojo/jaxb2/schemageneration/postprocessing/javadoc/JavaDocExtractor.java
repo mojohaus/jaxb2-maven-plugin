@@ -649,6 +649,12 @@ public class JavaDocExtractor {
                             }
                         }
                     }
+                    if (targetClass == currentClass && targetClass.getFieldByName(fieldName) == null) {
+                        final JavaClass c = staticWildcardImportDeclaring(currentClass.getSource(), fieldName, builder);
+                        if (c != null) {
+                            targetClass = c;
+                        }
+                    }
                 }
             } else {
                 final StringBuilder sb = new StringBuilder();
@@ -763,6 +769,33 @@ public class JavaDocExtractor {
                             : current);
         }
         return toReturn;
+    }
+
+    /**
+     * Find the class that declares {@code fieldName} among the static wildcard imports
+     * ({@code import static some.Type.*;}) of {@code source}. As in the Java language, a single static import takes
+     * precedence, so callers try those first; and a name that several wildcard-imported classes declare is ambiguous,
+     * so this returns {@code null} for it.
+     */
+    private static JavaClass staticWildcardImportDeclaring(
+            final JavaSource source, final String fieldName, final JavaProjectBuilder builder) {
+        JavaClass found = null;
+        for (String current : source.getImports()) {
+            final String imp = current.trim();
+            if (!imp.startsWith("static ") || !imp.endsWith(".*")) {
+                continue;
+            }
+            final String className = imp.substring("static ".length(), imp.length() - ".*".length())
+                    .trim();
+            final JavaClass c = builder.getClassByName(className);
+            if (c != null && c.getFieldByName(fieldName) != null) {
+                if (found != null && !found.getFullyQualifiedName().equals(c.getFullyQualifiedName())) {
+                    return null;
+                }
+                found = c;
+            }
+        }
+        return found;
     }
 
     private Charset sourceCharset() {
