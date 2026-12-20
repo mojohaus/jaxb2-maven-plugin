@@ -24,8 +24,11 @@ import javax.inject.Inject;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -446,7 +449,7 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
      *
      * @return A non-null List holding the source files used by this AbstractJaxbMojo to produce its output.
      */
-    protected abstract List<File> getSources();
+    protected abstract List<Path> getSources();
 
     /**
      * Retrieves the directory where the generated files should be written to.
@@ -532,11 +535,11 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
      *
      * @return the staleFile (used to define where) for this execution
      */
-    protected final File getStaleFile() {
+    protected final Path getStaleFile() {
         final String staleFileName = "."
                 + (getExecution() == null ? "nonExecutionJaxb" : getExecution().getExecutionId())
                 + "-" + getStaleFileName();
-        return new File(staleFileDirectory, staleFileName);
+        return staleFileDirectory.toPath().resolve(staleFileName);
     }
 
     /**
@@ -723,26 +726,31 @@ public abstract class AbstractJaxbMojo extends AbstractMojo {
 
     private void updateStaleFileTimestamp() throws MojoExecutionException {
 
-        final File staleFile = getStaleFile();
-        if (!staleFile.exists()) {
+        final Path staleFile = getStaleFile();
+        if (!Files.exists(staleFile)) {
 
             // Ensure that the staleFileDirectory exists
-            FileSystemUtilities.createDirectory(staleFile.getParentFile(), false);
+            FileSystemUtilities.createDirectory(staleFile.getParent().toFile(), false);
 
             try {
-                staleFile.createNewFile();
+                Files.createFile(staleFile);
 
                 if (getLog().isDebugEnabled()) {
-                    getLog().debug("Created staleFile [" + FileSystemUtilities.getCanonicalPath(staleFile) + "]");
+                    getLog().debug("Created staleFile [" + FileSystemUtilities.getCanonicalPath(staleFile.toFile())
+                            + "]");
                 }
+            } catch (FileAlreadyExistsException e) {
+                // Created since the check above; its new timestamp is as good as ours.
             } catch (IOException e) {
-                throw new MojoExecutionException("Could not create staleFile.", e);
+                throw new MojoExecutionException("Could not create staleFile [" + staleFile + "]", e);
             }
 
         } else {
-            if (!staleFile.setLastModified(System.currentTimeMillis())) {
+            try {
+                Files.setLastModifiedTime(staleFile, FileTime.fromMillis(System.currentTimeMillis()));
+            } catch (IOException e) {
                 getLog().warn("Failed updating modification time of staleFile ["
-                        + FileSystemUtilities.getCanonicalPath(staleFile) + "]");
+                        + FileSystemUtilities.getCanonicalPath(staleFile.toFile()) + "]");
             }
         }
     }

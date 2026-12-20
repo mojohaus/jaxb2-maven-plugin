@@ -2,6 +2,7 @@ package org.codehaus.mojo.jaxb2.shared.filters;
 
 import java.io.File;
 import java.io.FileFilter;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedMap;
@@ -66,9 +67,9 @@ class PackageFilterInclusionTest {
                 PatternFileFilter.createIncludeFilterList(log, excludeFilenamePattern);
 
         // Act
-        final List<File> sourceFiles =
-                FileSystemUtilities.resolveRecursively(List.of(srcMainJavaDir), excludedFilesIdentifierFilter, log);
-        final SortedMap<String, File> path2FileMap = mapFiles(sourceFiles);
+        final List<Path> sourceFiles = FileSystemUtilities.resolveRecursively(
+                List.of(srcMainJavaDir.toPath()), excludedFilesIdentifierFilter, log);
+        final SortedMap<String, Path> path2FileMap = mapFiles(sourceFiles);
 
         // Assert
         for (String current : path2FileMap.keySet()) {
@@ -97,12 +98,12 @@ class PackageFilterInclusionTest {
         });
         includeFilter.initialize(log);
 
-        final List<File> allSourceFiles =
-                FileSystemUtilities.resolveRecursively(List.of(srcMainJavaDir), new ArrayList<>(), log);
+        final List<Path> allSourceFiles =
+                FileSystemUtilities.resolveRecursively(List.of(srcMainJavaDir.toPath()), new ArrayList<>(), log);
 
         // Act
-        final List<File> result = FileSystemUtilities.filterFiles(allSourceFiles, includeFilter, log);
-        final SortedMap<String, File> path2FileMap = mapFiles(result);
+        final List<Path> result = FileSystemUtilities.filterFiles(allSourceFiles, includeFilter, log);
+        final SortedMap<String, Path> path2FileMap = mapFiles(result);
 
         // Assert
         assertTrue(result.size() > 1);
@@ -117,11 +118,11 @@ class PackageFilterInclusionTest {
     // Private helpers
     //
 
-    private SortedMap<String, File> mapFiles(final List<File> files) {
+    private SortedMap<String, Path> mapFiles(final List<Path> files) {
 
-        final SortedMap<String, File> toReturn = new TreeMap<>();
-        for (File current : files) {
-            toReturn.put(current.getPath(), current);
+        final SortedMap<String, Path> toReturn = new TreeMap<>();
+        for (Path current : files) {
+            toReturn.put(current.toString(), current);
         }
 
         return toReturn;

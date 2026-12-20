@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.StringReader;
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,8 +74,11 @@ public abstract class AbstractJavadocExtractorTest {
         // First, add all sources to the extractor
         for (File current : sourceRootDirectories) {
 
-            final List<File> currentFiles =
-                    FileSystemUtilities.filterFiles(current, null, "", log, "JavaSources", javaSourceExcludeFilter);
+            final List<File> currentFiles = new ArrayList<>();
+            for (Path found :
+                    FileSystemUtilities.filterFiles(current, null, "", log, "JavaSources", javaSourceExcludeFilter)) {
+                currentFiles.add(found.toFile());
+            }
 
             // Add All source files found.
             extractor.addSourceFiles(currentFiles);

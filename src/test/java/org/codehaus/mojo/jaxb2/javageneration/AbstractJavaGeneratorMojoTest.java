@@ -24,6 +24,7 @@ import java.lang.reflect.Field;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -51,8 +52,8 @@ class AbstractJavaGeneratorMojoTest {
 
     private static class TestableJavaGeneratorMojo extends AbstractJavaGeneratorMojo {
         private File outputDirectory;
-        private List<File> sources = List.of();
-        private List<File> xjbFiles = List.of();
+        private List<Path> sources = List.of();
+        private List<Path> xjbFiles = List.of();
 
         TestableJavaGeneratorMojo() {
             this.sourceType = SourceContentType.XmlSchema;
@@ -72,20 +73,20 @@ class AbstractJavaGeneratorMojoTest {
         }
 
         void setSources(final List<File> sources) {
-            this.sources = sources;
+            this.sources = sources.stream().map(File::toPath).collect(Collectors.toList());
         }
 
         void setSourceXJBs(final List<File> xjbFiles) {
-            this.xjbFiles = xjbFiles;
+            this.xjbFiles = xjbFiles.stream().map(File::toPath).collect(Collectors.toList());
         }
 
         @Override
-        protected List<File> getSources() {
+        protected List<Path> getSources() {
             return sources;
         }
 
         @Override
-        protected List<File> getSourceXJBs() throws MojoExecutionException {
+        protected List<Path> getSourceXJBs() throws MojoExecutionException {
             return xjbFiles;
         }
 
@@ -116,7 +117,7 @@ class AbstractJavaGeneratorMojoTest {
         protected void addResource(final Resource resource) {}
 
         File getStaleFlagFile() {
-            return getStaleFile();
+            return getStaleFile().toFile();
         }
     }
 

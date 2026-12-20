@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -92,17 +93,14 @@ class XjcMojoEpisodeTest {
         set("repositorySystem", repositorySystem.build());
         set("episodes", List.of(episode("com.acme", "schema-a", "1.0", false)));
 
-        final List<File> bindings = mojo.getSourceXJBs();
+        final List<Path> bindings = mojo.getSourceXJBs();
 
         assertEquals(1, bindings.size());
-        final File extracted = bindings.get(0);
-        assertTrue(extracted.isFile(), "Episode should be extracted to " + extracted);
-        assertTrue(extracted
-                .toPath()
-                .startsWith(new File(tempDir, "target/jaxb2/episodes")
-                        .getCanonicalFile()
-                        .toPath()));
-        assertEquals("episode of schema-a", Files.readString(extracted.toPath()));
+        final Path extracted = bindings.get(0);
+        assertTrue(Files.isRegularFile(extracted), "Episode should be extracted to " + extracted);
+        assertTrue(extracted.startsWith(
+                new File(tempDir, "target/jaxb2/episodes").getCanonicalFile().toPath()));
+        assertEquals("episode of schema-a", Files.readString(extracted));
 
         // A second call reuses the result instead of resolving again.
         assertEquals(bindings, mojo.getSourceXJBs());
@@ -173,7 +171,7 @@ class XjcMojoEpisodeTest {
         addArtifact("com.acme", "unresolved", "compile", "jar", null, true);
         addArtifact("com.acme", "transitive", "compile", "jar", jar("transitive.jar", EPISODE_ENTRY), false);
 
-        final List<File> bindings = mojo.getSourceXJBs();
+        final List<Path> bindings = mojo.getSourceXJBs();
 
         // Sorted by coordinate, independent of the order of the project's artifacts.
         assertEquals(List.of("episode of direct-compile", "episode of direct-runtime"), contents(bindings));
@@ -265,10 +263,10 @@ class XjcMojoEpisodeTest {
         }
     }
 
-    private static List<String> contents(final List<File> files) throws IOException {
+    private static List<String> contents(final List<Path> files) throws IOException {
         final List<String> toReturn = new ArrayList<>();
-        for (File current : files) {
-            toReturn.add(Files.readString(current.toPath()));
+        for (Path current : files) {
+            toReturn.add(Files.readString(current));
         }
         return toReturn;
     }

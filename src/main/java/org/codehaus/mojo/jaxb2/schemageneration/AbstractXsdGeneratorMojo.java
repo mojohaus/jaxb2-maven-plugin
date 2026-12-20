@@ -24,6 +24,7 @@ import javax.tools.ToolProvider;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -265,27 +266,29 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
         // b) The staleFile exists and is older than one of the sources (Java or XJB files).
         //    "Older" is determined by comparing the modification timestamp of the staleFile and the source files.
         //
-        final File staleFile = getStaleFile();
-        final String debugPrefix = "StaleFile [" + FileSystemUtilities.getCanonicalPath(staleFile) + "]";
+        final Path staleFile = getStaleFile();
+        final String debugPrefix = "StaleFile [" + FileSystemUtilities.getCanonicalPath(staleFile.toFile()) + "]";
 
-        boolean stale = !staleFile.exists();
+        boolean stale = !Files.exists(staleFile);
         if (stale) {
             getLog().debug(debugPrefix + " not found. XML Schema (re-)generation required.");
         } else {
 
-            final List<File> sources = getSources();
+            final List<Path> sources = getSources();
 
             if (getLog().isDebugEnabled()) {
                 getLog().debug(debugPrefix + " found. Checking timestamps on source Java "
                         + "files to determine if XML Schema (re-)generation is required.");
             }
 
-            final long staleFileLastModified = staleFile.lastModified();
-            for (File current : sources) {
+            final long staleFileLastModified = FileSystemUtilities.lastModified(staleFile);
+            for (Path current : sources) {
 
                 // An unreadable source cannot be compared with the staleFile.
                 // Re-generate to be on the safe side.
-                if (!current.exists() || (current.isFile() && !current.canRead())) {
+                // File.canRead(), unlike Files.isReadable(), ignores Windows ACLs, as this check always has.
+                final File currentFile = current.toFile();
+                if (!currentFile.exists() || (currentFile.isFile() && !currentFile.canRead())) {
 
                     if (getLog().isDebugEnabled()) {
                         getLog().debug("Could not read source [" + current + "]");
@@ -294,7 +297,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                     break;
                 }
 
-                if (current.lastModified() > staleFileLastModified) {
+                if (FileSystemUtilities.lastModified(current) > staleFileLastModified) {
 
                     if (getLog().isDebugEnabled()) {
                         getLog().debug(current + " is newer than the stale flag file.");
@@ -378,7 +381,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
             // Compile the SchemaGen arguments
             final File episodeFile = getEpisodeFile(episodeFileName);
-            final List<File> sources = getSources();
+            final List<Path> sources = getSources();
 
             File tempEpisodeFile = null;
             File episodeFileToPass = episodeFile;
@@ -420,12 +423,13 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                 final List<Filter<File>> exclusionFilters =
                         PatternFileFilter.createIncludeFilterList(getLog(), "\\.class");
 
-                final List<File> toCopy = FileSystemUtilities.resolveRecursively(
-                        Arrays.asList(getWorkDirectory()), exclusionFilters, getLog());
-                for (File current : toCopy) {
+                final List<Path> toCopy = FileSystemUtilities.resolveRecursively(
+                        List.of(getWorkDirectory().toPath()), exclusionFilters, getLog());
+                for (Path current : toCopy) {
 
                     // Get the path to the current file
-                    final String currentPath = FileSystemUtilities.getCanonicalPath(current.getAbsoluteFile());
+                    final String currentPath = FileSystemUtilities.getCanonicalPath(
+                            current.toFile().getAbsoluteFile());
                     final File target = new File(
                             getOutputDirectory(),
                             FileSystemUtilities.relativize(currentPath, getWorkDirectory(), true));
@@ -433,7 +437,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                     // Copy the file to the same relative structure within the output directory.
                     FileSystemUtilities.createDirectory(target.getParentFile(), false);
                     Files.copy(
-                            current.toPath(),
+                            current,
                             target.toPath(),
                             StandardCopyOption.REPLACE_EXISTING,
                             StandardCopyOption.COPY_ATTRIBUTES);
@@ -465,16 +469,20 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                         }
 
                         // Resolve the sources
-                        final List<File> fileSources = new ArrayList<>();
-                        for (File current : sources) {
-                            if (current.exists()) {
+                        final List<Path> fileSources = new ArrayList<>();
+                        for (Path current : sources) {
+                            if (Files.exists(current)) {
                                 fileSources.add(current);
                             } else if (getLog().isWarnEnabled()) {
                                 getLog().warn("Ignoring nonexistent source file [" + current + "].");
                             }
                         }
 
-                        final List<File> files = FileSystemUtilities.resolveRecursively(fileSources, null, getLog());
+                        // QDox reads Files, so the JavaDocExtractor takes them.
+                        final List<File> files = new ArrayList<>();
+                        for (Path current : FileSystemUtilities.resolveRecursively(fileSources, null, getLog())) {
+                            files.add(current.toFile());
+                        }
 
                         // Acquire JavaDocs
                         final JavaDocExtractor extractor = new JavaDocExtractor(getLog()).addSourceFiles(files);
@@ -580,13 +588,13 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
      * @return A non-null List holding the source files for the XSD generation.
      */
     @Override
-    protected abstract List<File> getSources();
+    protected abstract List<Path> getSources();
 
     //
     // Private helpers
     //
 
-    private String[] getSchemaGenArguments(final String classPath, final File episodeFile, final List<File> sources)
+    private String[] getSchemaGenArguments(final String classPath, final File episodeFile, final List<Path> sources)
             throws MojoExecutionException {
 
         final ArgumentBuilder builder = new ArgumentBuilder();
@@ -661,7 +669,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
      * The sources are to be rendered as the final (open-ended) argument to the schemagen execution.
      * @see #getSources()
      */
-    private List<String> getSchemaGeneratorSourceFiles(final List<File> sources)
+    private List<String> getSchemaGeneratorSourceFiles(final List<Path> sources)
             throws IOException, MojoExecutionException {
 
         final SortedMap<String, String> className2SourcePath = new TreeMap<>();
@@ -670,7 +678,10 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
         final String encoding = getEncoding(true);
 
         // 1) Find/add all sources available in the compilation unit.
-        for (File sourceCodeFile : sources) {
+        for (Path sourcePath : sources) {
+
+            // QDox 2.2.0 takes a File, URL or Reader; it has no Path overload.
+            final File sourceCodeFile = sourcePath.toFile();
 
             // Calculate the relative path for the current source
             final String relativePath =
@@ -751,7 +762,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
 
     private void printSchemaGenCommandAndThrowException(
             final String projectBasedirPath,
-            final List<File> sources,
+            final List<Path> sources,
             final String[] schemaGenArguments,
             final int result,
             final Throwable cause)
