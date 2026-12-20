@@ -27,7 +27,6 @@ import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavaDocEx
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.NoAuthorJavaDocRenderer;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.SearchableDocumentation;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.XsdAnnotationProcessor;
-import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.XsdEnumerationAnnotationProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.ChangeNamespacePrefixProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.SimpleNamespaceResolver;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.TransformSchema;
@@ -373,7 +372,7 @@ class XsdGeneratorHelperTest {
         // #2) The processed XSD (containing the 'expected' state)
         final String rawEnumSchema = PropertyResources.readFully(parentPath + "rawEnumSchema.xsd");
         final String processedEnumSchema = PropertyResources.readFully(parentPath + "processedEnumSchema.xsd");
-        final NodeProcessor enumProcessor = new XsdEnumerationAnnotationProcessor(docs, new NoAuthorJavaDocRenderer());
+        final NodeProcessor enumProcessor = new XsdAnnotationProcessor(docs, new NoAuthorJavaDocRenderer());
 
         // Act
         final Document processedDocument = XsdGeneratorHelper.parseXmlStream(new StringReader(rawEnumSchema));

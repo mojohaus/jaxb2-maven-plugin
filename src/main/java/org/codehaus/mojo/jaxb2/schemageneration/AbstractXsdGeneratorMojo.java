@@ -446,11 +446,10 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                 //
                 // The XSD post-processing should be applied in the following order:
                 //
-                // 1. [XsdAnnotationProcessor]:            Inject JavaDoc annotations for Classes.
-                // 2. [XsdEnumerationAnnotationProcessor]: Inject JavaDoc annotations for Enums.
-                // 3. [QualifyTargetNamespaceReferencesProcessor]: Qualify unprefixed element references.
-                // 4. [ChangeNamespacePrefixProcessor]:    Change namespace prefixes within XSDs.
-                // 5. [ChangeFilenameProcessor]:           Change the fileNames of XSDs.
+                // 1. [XsdAnnotationProcessor]:            Inject JavaDoc annotations for Classes and Enums.
+                // 2. [QualifyTargetNamespaceReferencesProcessor]: Qualify unprefixed element references.
+                // 3. [ChangeNamespacePrefixProcessor]:    Change namespace prefixes within XSDs.
+                // 4. [ChangeFilenameProcessor]:           Change the fileNames of XSDs.
                 //
 
                 final boolean performPostProcessing =
