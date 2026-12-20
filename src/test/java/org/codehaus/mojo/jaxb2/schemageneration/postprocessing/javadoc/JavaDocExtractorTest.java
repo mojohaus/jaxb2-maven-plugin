@@ -532,9 +532,107 @@ class JavaDocExtractorTest {
         assertEquals("Prefix_CustomSuffix", loc.getAnnotationRenamedTo());
     }
 
+    @Test
+    void validateConstantFromImportedClassInAnotherPackage(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String STATIC_NAME = \"StaticXmlType\";\n"
+                        + "    public static final String IMPORTED = \"ImportedXmlType\";\n"
+                        + "    public static final String QUALIFIED = \"QualifiedXmlType\";\n" + "}\n",
+                "ImportUser.java",
+                "package com.example;\n" + "import com.other.OtherNames;\n"
+                        + "import jakarta.xml.bind.annotation.XmlType;\n" + "@XmlType(name = OtherNames.IMPORTED)\n"
+                        + "public class ImportUser {\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.ImportedXmlType");
+        assertNotNull(loc, "Expected a location for com.example.ImportedXmlType in " + result.getPaths());
+        assertEquals("ImportedXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateFullyQualifiedConstantName(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "OtherNames.java",
+                "package com.other;\n" + "public class OtherNames {\n"
+                        + "    public static final String STATIC_NAME = \"StaticXmlType\";\n"
+                        + "    public static final String IMPORTED = \"ImportedXmlType\";\n"
+                        + "    public static final String QUALIFIED = \"QualifiedXmlType\";\n" + "}\n",
+                "QualifiedUser.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = com.other.OtherNames.QUALIFIED)\n" + "public class QualifiedUser {\n"
+                        + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.QualifiedXmlType");
+        assertNotNull(loc, "Expected a location for com.example.QualifiedXmlType in " + result.getPaths());
+        assertEquals("QualifiedXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateConstantFromNestedClass(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "NestedUser.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = Holder.NESTED)\n" + "public class NestedUser {\n"
+                        + "    public static class Holder {\n"
+                        + "        public static final String NESTED = \"NestedXmlType\";\n" + "    }\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.NestedXmlType");
+        assertNotNull(loc, "Expected a location for com.example.NestedXmlType in " + result.getPaths());
+        assertEquals("NestedXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateChainedConstantName(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "ChainedUser.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = ChainedUser.NAME)\n" + "public class ChainedUser {\n"
+                        + "    public static final String NAME = BASE;\n"
+                        + "    public static final String BASE = \"ChainedXmlType\";\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.ChainedXmlType");
+        assertNotNull(loc, "Expected a location for com.example.ChainedXmlType in " + result.getPaths());
+        assertEquals("ChainedXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    @Test
+    void validateConstantInitializedByConcatenatedLiterals(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "InitUser.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = InitUser.NAME)\n" + "public class InitUser {\n"
+                        + "    public static final String NAME = \"Concat\" + \"Initializer\";\n" + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.ConcatInitializer");
+        assertNotNull(loc, "Expected a location for com.example.ConcatInitializer in " + result.getPaths());
+        assertEquals("ConcatInitializer", loc.getAnnotationRenamedTo());
+    }
+
     //
     // Private helpers
     //
+
+    /**
+     * Writes each (file name, source) pair into the temp directory and runs a JavaDocExtractor over them.
+     */
+    private SearchableDocumentation extract(final File tempDir, final String... nameAndSource) throws Exception {
+        final List<File> files = new ArrayList<>();
+        for (int i = 0; i < nameAndSource.length; i += 2) {
+            final File file = new File(tempDir, nameAndSource[i]);
+            Files.write(file.toPath(), nameAndSource[i + 1].getBytes(StandardCharsets.UTF_8));
+            files.add(file);
+        }
+        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        extractor.setEncoding("UTF-8");
+        extractor.addSourceFiles(files);
+        return extractor.process();
+    }
 
     /**
      * Simple helper class wrapping the path2LocationMap and the sortableLocations2JavaDocDataMap.
