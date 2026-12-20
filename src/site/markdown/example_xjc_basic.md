@@ -66,6 +66,8 @@ For test-scope XJC compilation, the following configuration elements can be used
 4. `testXjbExcludeFilters` - replace the default Filters for (test-scope) XJB exclusions.  
    
 These configuration options are illustrated within the examples below. 
+A configured exclude filter list replaces the default one; to use a file that a default pattern excludes, see
+[Using a file that the standard filters exclude](./filters.html#Using_a_file_that_the_standard_filters_exclude).
 Also, feel free to investigate the integration tests of the plugin itself.   
 
 ## Example 1: Generate Java code within provided package

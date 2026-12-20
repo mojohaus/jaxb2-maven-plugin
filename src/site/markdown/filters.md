@@ -154,6 +154,28 @@ All configuration properties for Mojos within the jaxb2-maven-plugin use optiona
 For a fuller example of configuring a PatternFileFilter, refer to the
 [SchemaGen Basic Usage](./example_schemagen_basic.html) page.
 
+## Using a file that the standard filters exclude
+
+A file is excluded when any of the configured filters matches it. When you configure an exclude filter
+parameter, such as `xjcSourceExcludeFilters`, your list replaces the standard filters completely. To use a file
+that a standard pattern excludes, such as an XSD named `orders.xml`, configure the standard patterns you want to
+keep and leave out the one that matches the file. The configuration below keeps the standard XJC source patterns
+except `\.xml`:
+
+        <xjcSourceExcludeFilters>
+            <filter implementation="org.codehaus.mojo.jaxb2.shared.filters.pattern.PatternFileFilter">
+                <patterns>
+                    <pattern>[/\\]README[^/\\]*</pattern>
+                    <pattern>\.txt</pattern>
+                    <pattern>\.xjb</pattern>
+                </patterns>
+            </filter>
+        </xjcSourceExcludeFilters>
+
+The standard filters also skip `CVS` directories, which a pattern list does not do unless you add a pattern for
+them. Files and directories whose names start with a dot are skipped within source directories whatever filters
+are configured.
+
 ## Creating custom Filter implementations
 
 Should you want to integrate another Filter implementation for pattern matching into the jaxb2-maven-plugin
