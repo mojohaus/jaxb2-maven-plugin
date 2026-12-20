@@ -20,23 +20,31 @@ package org.codehaus.mojo.jaxb2.javageneration;
  */
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.apache.maven.model.Resource;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.project.MavenProject;
+import org.apache.maven.settings.Proxy;
 import org.apache.maven.settings.Settings;
+import org.codehaus.mojo.jaxb2.AbstractJaxbMojo;
 import org.codehaus.mojo.jaxb2.BufferingLog;
+import org.codehaus.mojo.jaxb2.shared.environment.EnvironmentFacet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.sonatype.plexus.build.incremental.DefaultBuildContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbstractJavaGeneratorMojoTest {
@@ -57,6 +65,10 @@ class AbstractJavaGeneratorMojoTest {
 
         void setStaleFileDirectory(final File staleFileDirectory) {
             this.staleFileDirectory = staleFileDirectory;
+        }
+
+        void setExtraFacets(final List<EnvironmentFacet> extraFacets) {
+            this.extraFacets = extraFacets;
         }
 
         void setSources(final List<File> sources) {
@@ -321,5 +333,128 @@ class AbstractJavaGeneratorMojoTest {
         assertTrue(staleFile.createNewFile());
         assertTrue(staleFile.setLastModified(2000L));
         return source;
+    }
+
+    @Test
+    void validateNoHttpProxyArgumentWithoutActiveProxy() throws Exception {
+        final Proxy inactive = proxy("proxy.example", 3128, "jane", "secret");
+        inactive.setActive(false);
+        mojo.settings.addProxy(inactive);
+
+        assertFalse(Arrays.asList(mojo.getXjcArguments("target/classes", null)).contains("-httpproxy"));
+    }
+
+    @Test
+    void validateNoHttpProxyArgumentWithoutSettings() throws Exception {
+        mojo.settings = null;
+
+        assertFalse(Arrays.asList(mojo.getXjcArguments("target/classes", null)).contains("-httpproxy"));
+    }
+
+    @Test
+    void validateHttpProxyArgumentWithHostAndPort() throws Exception {
+        mojo.settings.addProxy(proxy("proxy.example", 3128, null, null));
+
+        assertEquals("proxy.example:3128", httpProxyArgument());
+    }
+
+    @Test
+    void validateHttpProxyArgumentWithUsername() throws Exception {
+        mojo.settings.addProxy(proxy("proxy.example", 3128, "jane", null));
+
+        assertEquals("jane@proxy.example:3128", httpProxyArgument());
+    }
+
+    @Test
+    void validateHttpProxyArgumentWithUsernameAndPassword() throws Exception {
+        mojo.settings.addProxy(proxy("proxy.example", 3128, "jane", "secret"));
+
+        assertEquals("jane:secret@proxy.example:3128", httpProxyArgument());
+    }
+
+    @Test
+    void validateExtraFacetsWrapTheXjcRun(@TempDir final File tempDir) throws Exception {
+        final List<String> events = new ArrayList<>();
+        givenExecutableMojo(tempDir, VALID_SCHEMA, events);
+
+        assertTrue(mojo.performExecution());
+
+        assertEquals(List.of("setup", "restore"), events);
+        assertTrue(
+                new File(tempDir, "generated/com/example/Greeting.java").isFile(),
+                "XJC should have generated Greeting.java");
+    }
+
+    @Test
+    void validateXjcFailureListsTheSourcesAndRestoresExtraFacets(@TempDir final File tempDir) throws Exception {
+        final List<String> events = new ArrayList<>();
+        final File schema = givenExecutableMojo(tempDir, "<not-a-schema", events);
+
+        final MojoExecutionException e = assertThrows(MojoExecutionException.class, mojo::performExecution);
+
+        assertTrue(e.getMessage().contains("[XJC Error]"), e.getMessage());
+        assertTrue(e.getMessage().contains("| 0: " + schema.getPath()), e.getMessage());
+        assertEquals(List.of("setup", "restore"), events, "Facets are restored when XJC fails");
+    }
+
+    private static final String VALID_SCHEMA = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\n"
+            + "           targetNamespace=\"urn:example\" elementFormDefault=\"qualified\">\n"
+            + "  <xs:element name=\"greeting\" type=\"xs:string\"/>\n"
+            + "  <xs:complexType name=\"Greeting\"><xs:sequence>\n"
+            + "    <xs:element name=\"text\" type=\"xs:string\"/>\n"
+            + "  </xs:sequence></xs:complexType>\n"
+            + "</xs:schema>\n";
+
+    /**
+     * Prepares {@link #mojo} to run XJC in-process on a single schema, with a facet that records its lifecycle.
+     *
+     * @return the schema file.
+     */
+    private File givenExecutableMojo(final File tempDir, final String schemaContent, final List<String> events)
+            throws Exception {
+        final File schema = new File(tempDir, "greeting.xsd");
+        Files.writeString(schema.toPath(), schemaContent, StandardCharsets.UTF_8);
+        mojo.setSources(List.of(schema));
+        mojo.setOutputDirectory(new File(tempDir, "generated"));
+        mojo.setStaleFileDirectory(tempDir);
+        mojo.packageName = "com.example";
+        mojo.setExtraFacets(List.of(new EnvironmentFacet() {
+            @Override
+            public void setup() {
+                events.add("setup");
+            }
+
+            @Override
+            public void restore() {
+                events.add("restore");
+            }
+        }));
+        final MavenProject project = new MavenProject();
+        project.setFile(new File(tempDir, "pom.xml"));
+        inject("project", project);
+        inject("buildContext", new DefaultBuildContext());
+        return schema;
+    }
+
+    private void inject(final String fieldName, final Object value) throws ReflectiveOperationException {
+        final Field field = AbstractJaxbMojo.class.getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(mojo, value);
+    }
+
+    private String httpProxyArgument() throws Exception {
+        final List<String> arguments = Arrays.asList(mojo.getXjcArguments("target/classes", null));
+        final int index = arguments.indexOf("-httpproxy");
+        assertTrue(index >= 0, "Expected -httpproxy in " + arguments);
+        return arguments.get(index + 1);
+    }
+
+    private static Proxy proxy(final String host, final int port, final String username, final String password) {
+        final Proxy toReturn = new Proxy();
+        toReturn.setHost(host);
+        toReturn.setPort(port);
+        toReturn.setUsername(username);
+        toReturn.setPassword(password);
+        return toReturn;
     }
 }
