@@ -608,6 +608,32 @@ class JavaDocExtractorTest {
     }
 
     @Test
+    void validateHiddenFieldInSecondStaticWildcardImportIsNotAmbiguous(@TempDir File tempDir) throws Exception {
+        // A private field, or an instance field, cannot be statically imported, so only OtherNames.STATIC_NAME counts.
+        for (String hidden : List.of("private static final", "public final")) {
+            final File dir = new File(tempDir, hidden.replace(' ', '-'));
+            assertTrue(dir.mkdirs());
+            final SearchableDocumentation result = extract(
+                    dir,
+                    "OtherNames.java",
+                    "package com.other;\n" + "public class OtherNames {\n"
+                            + "    public static final String STATIC_NAME = \"OtherXmlType\";\n" + "}\n",
+                    "MoreNames.java",
+                    "package com.more;\n" + "public class MoreNames {\n" + "    " + hidden
+                            + " String STATIC_NAME = \"MoreXmlType\";\n" + "}\n",
+                    "ImportUser.java",
+                    "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                            + "import static com.other.OtherNames.*;\n" + "import static com.more.MoreNames.*;\n"
+                            + "@XmlType(name = STATIC_NAME)\n" + "public class ImportUser {\n" + "}\n");
+
+            final ClassLocation loc = result.getLocation("com.example.OtherXmlType");
+            assertNotNull(
+                    loc, "With a " + hidden + " field, expected com.example.OtherXmlType in " + result.getPaths());
+            assertEquals("OtherXmlType", loc.getAnnotationRenamedTo());
+        }
+    }
+
+    @Test
     void validateConstantFromImportedClassInAnotherPackage(@TempDir File tempDir) throws Exception {
         final SearchableDocumentation result = extract(
                 tempDir,

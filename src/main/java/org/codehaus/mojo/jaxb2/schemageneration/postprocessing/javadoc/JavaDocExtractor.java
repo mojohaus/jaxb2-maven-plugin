@@ -788,7 +788,7 @@ public class JavaDocExtractor {
             final String className = imp.substring("static ".length(), imp.length() - ".*".length())
                     .trim();
             final JavaClass c = builder.getClassByName(className);
-            if (c != null && c.getFieldByName(fieldName) != null) {
+            if (c != null && isStaticallyImportable(c.getFieldByName(fieldName), c, source)) {
                 if (found != null && !found.getFullyQualifiedName().equals(c.getFullyQualifiedName())) {
                     return null;
                 }
@@ -796,6 +796,29 @@ public class JavaDocExtractor {
             }
         }
         return found;
+    }
+
+    /**
+     * Tells whether a static import in {@code source} can see {@code field}: it must be static, and accessible
+     * from {@code source}. An import declaration is not code of a subclass, so a protected or package-private field
+     * is accessible only from the same package; interface fields are implicitly public and static.
+     */
+    private static boolean isStaticallyImportable(
+            final JavaField field, final JavaClass declaringClass, final JavaSource source) {
+        if (field == null) {
+            return false;
+        }
+        if (declaringClass.isInterface()) {
+            return true;
+        }
+        if (!field.isStatic() || field.isPrivate()) {
+            return false;
+        }
+        return field.isPublic()
+                || (source.getPackage() != null
+                        && declaringClass
+                                .getPackageName()
+                                .equals(source.getPackage().getName()));
     }
 
     private Charset sourceCharset() {
