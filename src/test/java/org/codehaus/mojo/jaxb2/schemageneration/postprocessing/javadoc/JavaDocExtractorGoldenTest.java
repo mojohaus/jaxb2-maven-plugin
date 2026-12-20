@@ -89,7 +89,10 @@ class JavaDocExtractorGoldenTest {
             Files.writeString(goldenFile, actual, StandardCharsets.UTF_8);
         }
         assertTrue(Files.isRegularFile(goldenFile), "Missing golden file " + goldenFile);
-        assertEquals(Files.readString(goldenFile, StandardCharsets.UTF_8), actual, "Golden file " + goldenFile);
+        // A Windows checkout may turn the golden file's line endings into CRLF; the rendering always uses LF.
+        final String expected =
+                Files.readString(goldenFile, StandardCharsets.UTF_8).replace("\r\n", "\n");
+        assertEquals(expected, actual, "Golden file " + goldenFile);
     }
 
     /**
