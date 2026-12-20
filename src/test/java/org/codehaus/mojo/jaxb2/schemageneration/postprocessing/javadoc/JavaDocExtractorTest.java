@@ -1024,6 +1024,58 @@ class JavaDocExtractorTest {
         assertNotNull(result.getJavaDoc("com.example.Builder"));
     }
 
+    @Test
+    void validateNestedClassesResolveConstantsOfEnclosingClasses(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Outer.java",
+                "package com.example;\n"
+                        + "import jakarta.xml.bind.annotation.XmlElement;\n"
+                        + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "public class Outer {\n"
+                        + "    static final String INNER_NAME = \"InnerXmlType\";\n"
+                        + "    static final String DEEP_NAME = \"DeepXmlType\";\n"
+                        + "    static final String PREFIX = \"Prefixed\";\n"
+                        + "    @XmlType(name = INNER_NAME)\n"
+                        + "    public static class Inner {\n"
+                        + "        /** Inner field. */\n"
+                        + "        @XmlElement(name = PREFIX + \"Field\")\n"
+                        + "        private String field;\n"
+                        + "    }\n"
+                        + "    public static class Middle {\n"
+                        + "        static final String MIDDLE_NAME = \"MiddleXmlType\";\n"
+                        + "        @XmlType(name = DEEP_NAME)\n"
+                        + "        public static class Deep {}\n"
+                        + "        @XmlType(name = Middle.MIDDLE_NAME)\n"
+                        + "        public static class Qualified {}\n"
+                        + "        @XmlType(name = Sibling.SIBLING_NAME)\n"
+                        + "        public static class Neighbour {}\n"
+                        + "        public static class Sibling {\n"
+                        + "            static final String SIBLING_NAME = \"SiblingXmlType\";\n"
+                        + "        }\n"
+                        + "    }\n"
+                        + "}\n");
+
+        // An unqualified name, declared one or two enclosing classes out.
+        assertRenamedTo(result, "InnerXmlType");
+        assertRenamedTo(result, "DeepXmlType");
+
+        // A name qualified by an enclosing nested class, or by a nested class beside it.
+        assertRenamedTo(result, "MiddleXmlType");
+        assertRenamedTo(result, "SiblingXmlType");
+
+        // A concatenation in a member annotation of a nested class.
+        final JavaDocData fieldDoc = result.getJavaDoc("com.example.InnerXmlType#PrefixedField");
+        assertNotNull(fieldDoc, "Expected com.example.InnerXmlType#PrefixedField in " + result.getPaths());
+        assertEquals("Inner field.", fieldDoc.getComment());
+    }
+
+    private static void assertRenamedTo(final SearchableDocumentation result, final String xmlTypeName) {
+        final ClassLocation loc = result.getLocation("com.example." + xmlTypeName);
+        assertNotNull(loc, "Expected a location for com.example." + xmlTypeName + " in " + result.getPaths());
+        assertEquals(xmlTypeName, loc.getAnnotationRenamedTo());
+    }
+
     private static File writeSource(final File directory, final String className, final String source)
             throws IOException {
         final File toReturn = new File(directory, className + ".java");

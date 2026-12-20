@@ -593,6 +593,22 @@ public class JavaDocExtractor {
         return toReturn;
     }
 
+    /**
+     * Finds the innermost of the supplied class and its enclosing classes that declares the given field.
+     *
+     * @param javaClass The class an annotation value is read in; may be {@code null}.
+     * @param fieldName The simple name of the field.
+     * @return The declaring class, or {@code null} if neither the class nor any enclosing class declares the field.
+     */
+    private static JavaClass enclosingClassDeclaring(final JavaClass javaClass, final String fieldName) {
+        for (JavaClass current = javaClass; current != null; current = current.getDeclaringClass()) {
+            if (current.getFieldByName(fieldName) != null) {
+                return current;
+            }
+        }
+        return null;
+    }
+
     private static String resolveAnnotationValue(
             final AnnotationValue val,
             final JavaClass currentClass,
@@ -614,7 +630,11 @@ public class JavaDocExtractor {
             JavaClass targetClass = null;
 
             if (partCount == 1) {
-                targetClass = currentClass;
+                // As in Java, a simple name is a field of the class itself or of an enclosing class, innermost first.
+                targetClass = enclosingClassDeclaring(currentClass, fieldName);
+                if (targetClass == null) {
+                    targetClass = currentClass;
+                }
                 if (targetClass != null
                         && targetClass.getFieldByName(fieldName) == null
                         && currentClass.getSource() != null
@@ -648,6 +668,17 @@ public class JavaDocExtractor {
                     final JavaClass nested = currentClass.getNestedClassByName(className);
                     if (nested != null && nested.getFieldByName(fieldName) != null) {
                         targetClass = nested;
+                    }
+                    // A type name may also be an enclosing class, or a class nested in one.
+                    for (JavaClass enclosing = currentClass.getDeclaringClass();
+                            targetClass == null && enclosing != null;
+                            enclosing = enclosing.getDeclaringClass()) {
+                        final JavaClass named = className.equals(enclosing.getName())
+                                ? enclosing
+                                : enclosing.getNestedClassByName(className);
+                        if (named != null && named.getFieldByName(fieldName) != null) {
+                            targetClass = named;
+                        }
                     }
                     if (targetClass == null && currentClass.getSource() != null && builder != null) {
                         for (String imp : importedNames(currentClass.getSource())) {
