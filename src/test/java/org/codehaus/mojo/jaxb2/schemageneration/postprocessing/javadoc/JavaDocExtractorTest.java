@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
+import org.apache.maven.plugin.logging.Log;
 import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.location.ClassLocation;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.location.FieldLocation;
@@ -34,6 +35,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author <a href="mailto:lj@jguru.se">Lennart J&ouml;relid</a>, jGuru Europe AB
  */
 class JavaDocExtractorTest {
+
+    /**
+     * Creates the extractor under test; a subclass overrides this to run every test against another implementation.
+     */
+    ExtractorUnderTest newExtractor(final Log log) {
+        return ExtractorUnderTest.qdox(log);
+    }
 
     // Shared state
     private File javaDocBasicDir;
@@ -79,7 +87,7 @@ class JavaDocExtractorTest {
     void validateLogStatementsDuringProcessing() {
 
         // Assemble
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
         final List<Path> sourceDirs = List.of(javaDocBasicDir.toPath());
         final List<File> sourceFiles = toFiles(FileSystemUtilities.resolveRecursively(sourceDirs, null, log));
 
@@ -116,7 +124,7 @@ class JavaDocExtractorTest {
     void validateExtractingXmlAnnotatedName() throws Exception {
 
         // Assemble
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
 
         // Act
         final SearchableDocumentation result = getSearchableDocumentationFor(unitUnderTest, 2, javaDocAnnotatedDir);
@@ -192,7 +200,7 @@ class JavaDocExtractorTest {
     void validateJavaDocsForXmlEnumsAreCorrectlyApplied() {
 
         // Assemble
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
 
         // Act
         final SearchableDocumentation result = getSearchableDocumentationFor(unitUnderTest, 3, javaDocEnumsDir);
@@ -257,7 +265,7 @@ class JavaDocExtractorTest {
     void validateJavaDocsForXmlWrapperAnnotatedFieldsAndMethodsAreCorrectlyApplied() throws Exception {
 
         // Assemble
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
 
         // Act
         final SearchableDocumentation result = getSearchableDocumentationFor(unitUnderTest, 2, javaDocXmlWrappersDir);
@@ -307,7 +315,7 @@ class JavaDocExtractorTest {
     void validatePathsFromProcessing() {
 
         // Assemble
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
 
         // Act
         final SearchableDocumentation result = getSearchableDocumentationFor(unitUnderTest, 1, javaDocBasicDir);
@@ -334,7 +342,7 @@ class JavaDocExtractorTest {
         final String acceptMethodPath = "basic.NodeProcessor#accept(org.w3c.dom.Node)";
         final String processMethodPath = "basic.NodeProcessor#process(org.w3c.dom.Node)";
 
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
         final List<Path> sourceDirs = List.of(javaDocBasicDir.toPath());
         final List<File> sourceFiles = toFiles(FileSystemUtilities.resolveRecursively(sourceDirs, null, log));
 
@@ -423,7 +431,7 @@ class JavaDocExtractorTest {
         File javaFile = new File(tempDir, "MyAnnotatedClass.java");
         Files.write(javaFile.toPath(), javaCode.getBytes(StandardCharsets.UTF_8));
 
-        JavaDocExtractor extractor = new JavaDocExtractor(log);
+        ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("UTF-8");
         extractor.addSourceFiles(List.of(javaFile));
 
@@ -457,7 +465,7 @@ class JavaDocExtractorTest {
         Files.write(constFile.toPath(), constCode.getBytes(StandardCharsets.UTF_8));
         Files.write(classFile.toPath(), classCode.getBytes(StandardCharsets.UTF_8));
 
-        JavaDocExtractor extractor = new JavaDocExtractor(log);
+        ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("UTF-8");
         extractor.addSourceFiles(Arrays.asList(constFile, classFile));
 
@@ -490,7 +498,7 @@ class JavaDocExtractorTest {
         File javaFile = new File(tempDir, "MyElementClass.java");
         Files.write(javaFile.toPath(), javaCode.getBytes(StandardCharsets.UTF_8));
 
-        JavaDocExtractor extractor = new JavaDocExtractor(log);
+        ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("UTF-8");
         extractor.addSourceFiles(List.of(javaFile));
 
@@ -519,7 +527,7 @@ class JavaDocExtractorTest {
         File javaFile = new File(tempDir, "MyConcatClass.java");
         Files.write(javaFile.toPath(), javaCode.getBytes(StandardCharsets.UTF_8));
 
-        JavaDocExtractor extractor = new JavaDocExtractor(log);
+        ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("UTF-8");
         extractor.addSourceFiles(List.of(javaFile));
 
@@ -810,7 +818,7 @@ class JavaDocExtractorTest {
         final File javaFile = writeLatin1Source(tempDir);
 
         // Act
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("ISO-8859-1");
         extractor.addSourceFiles(List.of(javaFile));
         final SearchableDocumentation result = extractor.process();
@@ -825,7 +833,7 @@ class JavaDocExtractorTest {
         final File javaFile = writeLatin1Source(tempDir);
 
         // Act
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("ISO-8859-1");
         extractor.addSourceURLs(List.of(javaFile.toURI().toURL()));
         final SearchableDocumentation result = extractor.process();
@@ -859,7 +867,7 @@ class JavaDocExtractorTest {
     /**
      * Writes each (file name, source) pair into the temp directory and runs a JavaDocExtractor over them.
      */
-    private SearchableDocumentation extract(final File tempDir, final String... nameAndSource) throws Exception {
+    SearchableDocumentation extract(final File tempDir, final String... nameAndSource) throws Exception {
         final List<File> files = new ArrayList<>();
         for (int i = 0; i < nameAndSource.length; i += 2) {
             final File file = new File(tempDir, nameAndSource[i]);
@@ -867,7 +875,7 @@ class JavaDocExtractorTest {
             Files.write(file.toPath(), nameAndSource[i + 1].getBytes(StandardCharsets.UTF_8));
             files.add(file);
         }
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final ExtractorUnderTest extractor = newExtractor(log);
         extractor.setEncoding("UTF-8");
         extractor.addSourceFiles(files);
         return extractor.process();
@@ -927,7 +935,7 @@ class JavaDocExtractorTest {
     }
 
     private SearchableDocumentation getSearchableDocumentationFor(
-            final JavaDocExtractor unitUnderTest,
+            final ExtractorUnderTest unitUnderTest,
             final int expectedNumberOfFiles,
             final File... sourceFileDirectories) {
 
@@ -1109,7 +1117,7 @@ class JavaDocExtractorTest {
     void extractJavaDocFromMarkdownComments() {
 
         // Assemble
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
         unitUnderTest.setEncoding("UTF-8");
 
         final List<Path> sourceDirs = List.of(javaDocMarkdownDir.toPath());
@@ -1208,7 +1216,7 @@ class JavaDocExtractorTest {
                         + "}\n");
 
         // Act
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final ExtractorUnderTest extractor = newExtractor(log);
         extractor.addSourceFiles(List.of(line, order, invoice));
         final SearchableDocumentation result = extractor.process();
 
