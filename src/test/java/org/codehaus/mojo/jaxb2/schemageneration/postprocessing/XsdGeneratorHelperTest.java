@@ -23,9 +23,10 @@ import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.PropertyResources;
 import org.codehaus.mojo.jaxb2.schemageneration.XsdGeneratorHelper;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.AbstractSourceCodeAwareNodeProcessingTest;
-import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavaDocExtractor;
+import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavacJavaDocExtractor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.NoAuthorJavaDocRenderer;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.SearchableDocumentation;
+import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.TestJavaDocExtractors;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.XsdAnnotationProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.ChangeNamespacePrefixProcessor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.SimpleNamespaceResolver;
@@ -336,7 +337,7 @@ class XsdGeneratorHelperTest {
 
         // Assemble
         final BufferingLog log = new BufferingLog();
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final JavacJavaDocExtractor extractor = TestJavaDocExtractors.create(log);
         extractor.setEncoding("UTF-8");
 
         final String parentPath = "testdata/schemageneration/javadoc/enums/";
@@ -394,7 +395,7 @@ class XsdGeneratorHelperTest {
 
         // Assemble
         final BufferingLog log = new BufferingLog();
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final JavacJavaDocExtractor extractor = TestJavaDocExtractors.create(log);
         extractor.setEncoding("UTF-8");
 
         final String parentPath = "testdata/schemageneration/javadoc/xmlwrappers/";

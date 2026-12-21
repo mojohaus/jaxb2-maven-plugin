@@ -11,8 +11,9 @@ import java.util.List;
 import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.PropertyResources;
 import org.codehaus.mojo.jaxb2.schemageneration.XsdGeneratorHelper;
-import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavaDocExtractor;
+import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavacJavaDocExtractor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.SearchableDocumentation;
+import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.TestJavaDocExtractors;
 import org.codehaus.mojo.jaxb2.shared.FileSystemUtilities;
 import org.codehaus.mojo.jaxb2.shared.Validate;
 import org.codehaus.mojo.jaxb2.shared.filters.Filter;
@@ -31,7 +32,7 @@ public abstract class AbstractJavadocExtractorTest {
     // Shared state
     protected List<File> sourceRootDirectories;
     protected BufferingLog log;
-    protected JavaDocExtractor extractor;
+    protected JavacJavaDocExtractor extractor;
     protected List<Filter<File>> javaSourceExcludeFilter;
 
     @BeforeEach
@@ -39,7 +40,7 @@ public abstract class AbstractJavadocExtractorTest {
 
         sourceRootDirectories = new ArrayList<>();
         log = new BufferingLog();
-        extractor = new JavaDocExtractor(log);
+        extractor = TestJavaDocExtractors.create(log);
 
         javaSourceExcludeFilter = new ArrayList<>();
         javaSourceExcludeFilter.add(new PatternFileFilter(List.of("\\.java"), false));

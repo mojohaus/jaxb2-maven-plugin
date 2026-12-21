@@ -79,8 +79,8 @@ import org.codehaus.mojo.jaxb2.shared.FileSystemUtilities;
 import org.codehaus.mojo.jaxb2.shared.Validate;
 
 /**
- * <p>A {@link JavaDocExtractor} counterpart that reads the sources with the JDK compiler API instead of QDox.
- * It offers the same methods and extracts the same JavaDoc, comment text and tags, under the same locations.</p>
+ * <p>Extracts the JavaDoc of classes, fields, methods and packages from Java sources, which it reads with the JDK
+ * compiler API.</p>
  * <p>The sources are parsed and analyzed, but not compiled, by the system Java compiler. The XML names in
  * annotations are taken from the annotation values javac has resolved, so constants are folded by the compiler,
  * whatever way they are declared. The compiler needs the classpath of the sources, to resolve the JAXB annotations
@@ -569,7 +569,7 @@ public class JavacJavaDocExtractor {
 
             for (String text : raw.split("\r?\n", -1)) {
 
-                // Like QDox, drop the single space between the leading asterisk and the text of a line.
+                // Drop the single space between the leading asterisk and the text of a line.
                 final String line = text.startsWith(" ") ? text.substring(1) : text;
                 final String stripped = line.stripLeading();
                 if (stripped.length() > 1 && stripped.charAt(0) == '@' && Character.isLetter(stripped.charAt(1))) {

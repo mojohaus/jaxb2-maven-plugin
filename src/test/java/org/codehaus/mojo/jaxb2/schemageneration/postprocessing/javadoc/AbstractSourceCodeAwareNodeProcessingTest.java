@@ -151,7 +151,7 @@ public abstract class AbstractSourceCodeAwareNodeProcessingTest {
         }
 
         // Create the SearchableDocumentation
-        final JavaDocExtractor extractor = new JavaDocExtractor(log);
+        final JavacJavaDocExtractor extractor = TestJavaDocExtractors.create(log);
         extractor.addSourceFiles(resolveSourceFiles());
         docs = extractor.process();
 
