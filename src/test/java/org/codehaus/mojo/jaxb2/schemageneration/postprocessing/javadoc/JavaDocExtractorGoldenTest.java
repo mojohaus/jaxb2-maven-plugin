@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.apache.maven.plugin.logging.Log;
 import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.shared.FileSystemUtilities;
 import org.codehaus.mojo.jaxb2.shared.filters.Filter;
@@ -48,6 +49,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code -Djaxb2.golden.update=true} and review the diff.</p>
  */
 class JavaDocExtractorGoldenTest {
+
+    /**
+     * Creates the extractor under test; a subclass overrides this to run every test against another implementation.
+     */
+    ExtractorUnderTest newExtractor(final Log log) {
+        return ExtractorUnderTest.qdox(log);
+    }
 
     private static final String FIXTURE_ROOT = "testdata/schemageneration/javadoc";
     private static final String UPDATE_PROPERTY = "jaxb2.golden.update";
@@ -75,7 +83,7 @@ class JavaDocExtractorGoldenTest {
         }
         assertTrue(!sourceFiles.isEmpty(), "No source files found in " + fixtureDir);
 
-        final JavaDocExtractor unitUnderTest = new JavaDocExtractor(log);
+        final ExtractorUnderTest unitUnderTest = newExtractor(log);
         unitUnderTest.setEncoding("UTF-8");
         unitUnderTest.addSourceFiles(sourceFiles);
 
