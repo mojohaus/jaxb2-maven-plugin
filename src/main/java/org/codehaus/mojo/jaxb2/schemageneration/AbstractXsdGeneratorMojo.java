@@ -51,8 +51,8 @@ import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.codehaus.mojo.jaxb2.AbstractJaxbMojo;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.DefaultJavaDocRenderer;
-import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavaDocExtractor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavaDocRenderer;
+import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.JavacJavaDocExtractor;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.SearchableDocumentation;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.SimpleNamespaceResolver;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement.TransformSchema;
@@ -482,15 +482,20 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
                             }
                         }
 
-                        // QDox reads Files, so the JavaDocExtractor takes them.
+                        // The JavaDoc extractor takes Files.
                         final List<File> files = new ArrayList<>();
                         for (Path current : FileSystemUtilities.resolveRecursively(fileSources, null, getLog())) {
                             files.add(current.toFile());
                         }
 
                         // Acquire JavaDocs
-                        final JavaDocExtractor extractor = new JavaDocExtractor(getLog());
+                        final List<File> classpathElements = new ArrayList<>();
+                        for (String current : getClasspath()) {
+                            classpathElements.add(new File(current));
+                        }
+                        final JavacJavaDocExtractor extractor = new JavacJavaDocExtractor(getLog());
                         extractor.setEncoding(getEncoding(false));
+                        extractor.setClasspath(classpathElements);
                         extractor.addSourceFiles(files);
                         final SearchableDocumentation javaDocs = extractor.process();
 
@@ -774,7 +779,7 @@ public abstract class AbstractXsdGeneratorMojo extends AbstractJaxbMojo {
         };
 
         try (StandardJavaFileManager fileManager = compiler.getStandardFileManager(listener, null, null)) {
-            // Like QDox, use the platform encoding when none is given.
+            // Use the platform encoding when none is given.
             final List<String> options =
                     encoding == null ? Arrays.asList("-proc:none") : Arrays.asList("-encoding", encoding, "-proc:none");
             final JavacTask task = (JavacTask) compiler.getTask(
