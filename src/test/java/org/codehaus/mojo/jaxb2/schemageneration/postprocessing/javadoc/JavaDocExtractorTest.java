@@ -860,6 +860,67 @@ class JavaDocExtractorTest {
                 "Caf\u00e9 field.", result.getJavaDoc("com.example.Latin1#name").getComment());
     }
 
+    @Test
+    void validateUnresolvableAnnotationBeforeXmlElementDoesNotHideItsName(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Aligned.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlElement;\n"
+                        + "public class Aligned {\n" + "    /** Doc. */\n"
+                        + "    @org.unknown.Missing\n" + "    @XmlElement(name = \"named\")\n"
+                        + "    public String field;\n" + "}\n");
+
+        final FieldLocation loc = result.getLocation("com.example.Aligned#named");
+        assertNotNull(loc, "Unexpected paths " + result.getPaths());
+        assertEquals("named", loc.getAnnotationRenamedTo());
+        assertEquals("Doc.", result.getJavaDoc(loc.getPath()).getComment());
+    }
+
+    @Test
+    void validateMethodParameterTypeImportedButNotOnTheClasspath(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Imported.java",
+                "package com.example;\n" + "import org.unknown.Thing;\n" + "import java.util.List;\n"
+                        + "public class Imported {\n" + "    /** Takes things. */\n"
+                        + "    public void take(Thing one, List<Thing> many, Thing[] array) {}\n" + "}\n");
+
+        final JavaDocData data =
+                result.getJavaDoc("com.example.Imported#take(org.unknown.Thing,java.util.List,org.unknown.Thing[])");
+        assertNotNull(data, "Unexpected paths " + result.getPaths());
+        assertEquals("Takes things.", data.getComment());
+    }
+
+    @Test
+    void validateFirstFieldOfOneDeclarationIsDocumented(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Multi.java",
+                "package com.example;\n" + "public class Multi {\n" + "    /** Shared doc. */\n"
+                        + "    public int a, b;\n" + "}\n");
+
+        assertEquals("Shared doc.", result.getJavaDoc("com.example.Multi#a").getComment());
+        assertNotNull(result.getJavaDoc("com.example.Multi#b"));
+    }
+
+    @Test
+    void validateUnrelatedCompileErrorDoesNotHideResolvableConstant(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Consts.java",
+                "package com.example;\n" + "public class Consts {\n"
+                        + "    public static final String NAME = \"ConstXmlType\";\n" + "}\n",
+                "Neighbour.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = Consts.NAME) @org.unknown.Missing\n"
+                        + "public class Neighbour extends org.unknown.Base {\n" + "    int broken = \"text\";\n"
+                        + "}\n");
+
+        final ClassLocation loc = result.getLocation("com.example.ConstXmlType");
+        assertNotNull(loc, "Unexpected paths " + result.getPaths());
+        assertEquals("ConstXmlType", loc.getAnnotationRenamedTo());
+    }
+
     //
     // Private helpers
     //
@@ -986,7 +1047,7 @@ class JavaDocExtractorTest {
                 + "}\n";
 
         // Act
-        final String converted = JavaDocExtractor.convertMarkdownCommentsToJavadoc(source);
+        final String converted = MarkdownComments.toJavadoc(source);
 
         // Assert: the /// line must become a proper /** ... */ block
         assertTrue(converted.contains("/**"), "Expected opening Javadoc delimiter '/**'");
@@ -1039,7 +1100,7 @@ class JavaDocExtractorTest {
                 + "}\n";
 
         // Act
-        final String converted = JavaDocExtractor.convertMarkdownCommentsToJavadoc(source);
+        final String converted = MarkdownComments.toJavadoc(source);
 
         // Assert: all three lines are inside one /** ... */ block
         assertTrue(converted.contains("/**"), "Expected opening Javadoc delimiter '/**'");
@@ -1074,7 +1135,7 @@ class JavaDocExtractorTest {
                 + "}\n";
 
         // Act
-        final String converted = JavaDocExtractor.convertMarkdownCommentsToJavadoc(source);
+        final String converted = MarkdownComments.toJavadoc(source);
 
         // Assert: two separate /** ... */ blocks
         assertEquals(
@@ -1099,7 +1160,7 @@ class JavaDocExtractorTest {
         final String source = "/**\n" + " * Traditional Javadoc.\n" + " */\n" + "public class Foo {}\n";
 
         // Act
-        final String converted = JavaDocExtractor.convertMarkdownCommentsToJavadoc(source);
+        final String converted = MarkdownComments.toJavadoc(source);
 
         // Assert: source is returned unchanged when no /// markers are present
         assertEquals(source, converted, "Source without /// lines must be returned unchanged");

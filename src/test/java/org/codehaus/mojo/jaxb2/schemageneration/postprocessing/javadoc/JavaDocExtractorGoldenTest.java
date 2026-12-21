@@ -57,16 +57,18 @@ class JavaDocExtractorGoldenTest {
         return ExtractorUnderTest.qdox(log);
     }
 
+    static final String[] FIXTURES = {"basic", "annotated", "enums", "xmlwrappers", "markdown", "methodbased"};
+
     private static final String FIXTURE_ROOT = "testdata/schemageneration/javadoc";
     private static final String UPDATE_PROPERTY = "jaxb2.golden.update";
 
     @TestFactory
     Stream<DynamicTest> extractedJavaDocMatchesGoldenFile() {
-        return Stream.of("basic", "annotated", "enums", "xmlwrappers", "markdown", "methodbased")
+        return Stream.of(FIXTURES)
                 .map(fixture -> DynamicTest.dynamicTest(fixture, () -> assertMatchesGoldenFile(fixture)));
     }
 
-    private void assertMatchesGoldenFile(final String fixture) throws Exception {
+    void assertMatchesGoldenFile(final String fixture) throws Exception {
 
         // Assemble
         final BufferingLog log = new BufferingLog(BufferingLog.LogLevel.DEBUG);
