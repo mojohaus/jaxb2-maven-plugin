@@ -73,12 +73,20 @@ interface ExtractorUnderTest {
      */
     static ExtractorUnderTest javac(final Log log) {
 
-        final JavacJavaDocExtractor extractor = new JavacJavaDocExtractor(log);
         final List<File> classpath = new ArrayList<>();
         for (String current :
                 Arrays.asList(System.getProperty("java.class.path").split(File.pathSeparator))) {
             classpath.add(new File(current));
         }
+        return javac(log, classpath);
+    }
+
+    /**
+     * Wraps a {@link JavacJavaDocExtractor} that resolves the sources against the given classpath.
+     */
+    static ExtractorUnderTest javac(final Log log, final List<File> classpath) {
+
+        final JavacJavaDocExtractor extractor = new JavacJavaDocExtractor(log);
         extractor.setClasspath(classpath);
 
         return new ExtractorUnderTest() {
