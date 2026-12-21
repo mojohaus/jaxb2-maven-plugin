@@ -18,23 +18,49 @@ package org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc;
  */
 
 import java.io.File;
+import java.util.stream.Collectors;
 
 import org.apache.maven.plugin.logging.Log;
+import org.codehaus.mojo.jaxb2.BufferingLog;
 import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.javadoc.location.ClassLocation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs the {@link JavaDocExtractorTest} tests against the {@link JavacJavaDocExtractor}.
  */
 class JavacJavaDocExtractorTest extends JavaDocExtractorTest {
 
+    private Log capturedLog;
+
     @Override
     ExtractorUnderTest newExtractor(final Log log) {
+        capturedLog = log;
         return ExtractorUnderTest.javac(log);
+    }
+
+    /**
+     * Sources javac cannot read do not fail the extraction, which QDox tolerated too; the valid sources still give
+     * their JavaDoc, and the log tells about the error.
+     */
+    @Test
+    void validateSyntaxErrorInOneSourceIsWarnedAboutAndTheOthersAreExtracted(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Valid.java",
+                "package com.example;\n" + "/** Valid class. */\n" + "public class Valid {}\n",
+                "Broken.java",
+                "package com.example;\n" + "public class Broken {\n" + "    int x = ;\n" + "}\n");
+
+        assertEquals("Valid class.", result.getJavaDoc("com.example.Valid").getComment());
+
+        final String warning =
+                ((BufferingLog) capturedLog).getLogBuffer().keySet().stream().collect(Collectors.joining("\n"));
+        assertTrue(warning.contains("(WARN)") && warning.contains("Broken.java:3"), "Log was: " + warning);
     }
 
     /**
@@ -58,7 +84,7 @@ class JavacJavaDocExtractorTest extends JavaDocExtractorTest {
         assertEquals("Holder.NESTED", raw.getAnnotationRenamedTo());
 
         final File qualifiedDir = new File(tempDir, "qualified");
-        assertEquals(true, qualifiedDir.mkdirs());
+        assertTrue(qualifiedDir.mkdirs());
         final SearchableDocumentation qualified = extract(
                 qualifiedDir,
                 "QualifiedNestedUser.java",
@@ -70,5 +96,21 @@ class JavacJavaDocExtractorTest extends JavaDocExtractorTest {
         final ClassLocation loc = qualified.getLocation("com.example.NestedXmlType");
         assertNotNull(loc, "Expected a location for com.example.NestedXmlType in " + qualified.getPaths());
         assertEquals("NestedXmlType", loc.getAnnotationRenamedTo());
+    }
+
+    /**
+     * QDox documents only the first of the fields {@code a} and {@code b} declared together, and leaves the other
+     * without a comment; javac gives the declaration's comment to both, as the javadoc tool does.
+     */
+    @Test
+    void validateEveryFieldOfOneDeclarationIsDocumented(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "Multi.java",
+                "package com.example;\n" + "public class Multi {\n" + "    /** Shared doc. */\n"
+                        + "    public int a, b;\n" + "}\n");
+
+        assertEquals("Shared doc.", result.getJavaDoc("com.example.Multi#a").getComment());
+        assertEquals("Shared doc.", result.getJavaDoc("com.example.Multi#b").getComment());
     }
 }
