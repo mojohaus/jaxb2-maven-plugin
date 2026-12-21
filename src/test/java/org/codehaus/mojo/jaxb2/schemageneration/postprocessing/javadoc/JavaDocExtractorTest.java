@@ -990,6 +990,29 @@ class JavaDocExtractorTest {
         assertFalse(converted.contains("///"), "Unexpected '///' in converted output");
     }
 
+    @Test
+    void validateMarkdownCommentsReadTheSameFromCrlfAndLfSources(@TempDir File tempDir) throws Exception {
+        final String lf = "package com.example;\n" + "/// First line.\n" + "///\n" + "/// Second line.\n"
+                + "public class CrlfBean {\n" + "    /// The field.\n" + "    /// More about it.\n"
+                + "    public String field;\n" + "}\n";
+
+        final File lfDir = new File(tempDir, "lf");
+        final File crlfDir = new File(tempDir, "crlf");
+        assertTrue(lfDir.mkdirs() && crlfDir.mkdirs());
+        final SearchableDocumentation fromLf = extract(lfDir, "CrlfBean.java", lf);
+        final SearchableDocumentation fromCrlf = extract(crlfDir, "CrlfBean.java", lf.replace("\n", "\r\n"));
+
+        for (String path : fromLf.getPaths()) {
+            assertEquals(
+                    fromLf.getJavaDoc(path).getComment(),
+                    fromCrlf.getJavaDoc(path).getComment(),
+                    "Comment of " + path);
+        }
+        assertEquals(
+                "First line.\n\nSecond line.",
+                fromCrlf.getJavaDoc("com.example.CrlfBean").getComment());
+    }
+
     /**
      * Verifies that multi-line consecutive Markdown /// comments are merged into a single Javadoc block.
      *

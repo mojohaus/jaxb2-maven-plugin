@@ -246,8 +246,13 @@ public class JavaDocExtractor {
 
                 // Strip the "///" prefix and the optional single space that follows it
                 // (JEP 467 specifies that one leading space is consumed, matching Javadoc's "* " convention).
-                final String content =
+                final String withPrefixRemoved =
                         trimmed.length() > 3 && trimmed.charAt(3) == ' ' ? trimmed.substring(4) : trimmed.substring(3);
+
+                // Splitting a CRLF source on "\n" leaves a "\r" on each line; keep it out of the comment text.
+                final String content = withPrefixRemoved.endsWith("\r")
+                        ? withPrefixRemoved.substring(0, withPrefixRemoved.length() - 1)
+                        : withPrefixRemoved;
 
                 // Encode the indent and content; defer actual output until the run ends.
                 markdownRun.add(indent + content);
