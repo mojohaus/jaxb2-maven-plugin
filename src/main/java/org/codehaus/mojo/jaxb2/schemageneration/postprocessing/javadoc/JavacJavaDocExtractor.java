@@ -22,6 +22,7 @@ import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.tools.Diagnostic;
@@ -105,7 +106,8 @@ public class JavacJavaDocExtractor {
     private final List<JavaFileObject> sources = new ArrayList<>();
     private final List<File> classpath = new ArrayList<>();
 
-    // The encoding of the source files, or null to read them as UTF-8.
+    // The encoding of the source files, or null when none is set: sources are then read as UTF-8, and javac
+    // is given no -encoding option.
     private Charset charset;
     private String encoding;
 
@@ -262,9 +264,7 @@ public class JavacJavaDocExtractor {
             for (CompilationUnitTree unit : units) {
 
                 // Add the package-level JavaDoc
-                final String packageName = unit.getPackageName() == null
-                        ? ""
-                        : unit.getPackageName().toString();
+                final String packageName = packageNameOf(unit);
                 final Doc packageDoc = unit.getPackage() == null
                         ? Doc.EMPTY
                         : harvester.docOf(new TreePath(new TreePath(unit), unit.getPackage()));
@@ -291,9 +291,7 @@ public class JavacJavaDocExtractor {
             // of a top-level class. Nested classes come after all top-level ones and never replace a location that
             // is already documented, so a nested Line cannot overwrite the JavaDoc of a top-level Line.
             for (CompilationUnitTree unit : units) {
-                final String packageName = unit.getPackageName() == null
-                        ? ""
-                        : unit.getPackageName().toString();
+                final String packageName = packageNameOf(unit);
                 for (Tree member : unit.getTypeDecls()) {
                     if (member instanceof ClassTree) {
                         addNestedClassEntries(
@@ -302,12 +300,60 @@ public class JavacJavaDocExtractor {
                 }
             }
 
+            // Sources javac cannot read still yield what could be read; tell the user what went wrong.
+            if (!errors.isEmpty() && log.isWarnEnabled()) {
+                final Diagnostic<? extends JavaFileObject> first = errors.get(0);
+                log.warn("Analyzing the java sources reported [" + errors.size() + "] errors; the first is ["
+                        + (first.getSource() == null ? "" : first.getSource().getName() + ":")
+                        + first.getLineNumber() + ": " + first.getMessage(null)
+                        + "]. JavaDoc may be missing for the affected elements.");
+            }
+
         } catch (IOException e) {
             throw new IllegalStateException("Could not analyze the Java sources", e);
         }
 
         // All done.
         return new ReadOnlySearchableDocumentation(dataHolder);
+    }
+
+    /**
+     * Finds the XML name a field or method is given by its annotations.
+     *
+     * <p>A member annotated with {@code @XmlElementWrapper} documents the wrapping XML sequence, rather than the
+     * individual elements, so the name of the wrapper wins, defaulting to the name of the member.</p>
+     *
+     * @param enumValue Whether {@code @XmlEnumValue} counts, which it does for fields only.
+     */
+    private static String xmlNameOf(
+            final Harvester harvester,
+            final List<? extends AnnotationTree> annotations,
+            final TreePath path,
+            final CompilationUnitTree unit,
+            final String memberName,
+            final boolean enumValue) {
+
+        String name = null;
+        if (harvester.hasAnnotation(XmlElementWrapper.class, annotations, path, unit)) {
+            name = harvester.annotationValue(XmlElementWrapper.class, "name", annotations, path, unit);
+            if (name == null || name.equals(DEFAULT_VALUE)) {
+                name = memberName;
+            }
+        }
+        if (name == null) {
+            name = harvester.annotationValue(XmlElement.class, "name", annotations, path, unit);
+        }
+        if (name == null) {
+            name = harvester.annotationValue(XmlAttribute.class, "name", annotations, path, unit);
+        }
+        if (name == null && enumValue) {
+            name = harvester.annotationValue(XmlEnumValue.class, "value", annotations, path, unit);
+        }
+        return name;
+    }
+
+    private static String packageNameOf(final CompilationUnitTree unit) {
+        return unit.getPackageName() == null ? "" : unit.getPackageName().toString();
     }
 
     private void addNestedClassEntries(
@@ -367,31 +413,7 @@ public class JavacJavaDocExtractor {
                 final List<? extends AnnotationTree> annotations =
                         field.getModifiers().getAnnotations();
                 final String fieldName = field.getName().toString();
-                String annotatedXmlName = null;
-
-                // Is this field a collection, annotated with @XmlElementWrapper? If so, the documentation should
-                // pertain to the corresponding XML Sequence, rather than the individual XML elements.
-                if (harvester.hasAnnotation(XmlElementWrapper.class, annotations, fieldPath, unit)) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlElementWrapper.class, "name", annotations, fieldPath, unit);
-                    if (annotatedXmlName == null || annotatedXmlName.equals(DEFAULT_VALUE)) {
-                        annotatedXmlName = fieldName;
-                    }
-                }
-
-                // Find the XML name if provided within an annotation.
-                if (annotatedXmlName == null) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlElement.class, "name", annotations, fieldPath, unit);
-                }
-                if (annotatedXmlName == null) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlAttribute.class, "name", annotations, fieldPath, unit);
-                }
-                if (annotatedXmlName == null) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlEnumValue.class, "value", annotations, fieldPath, unit);
-                }
+                final String annotatedXmlName = xmlNameOf(harvester, annotations, fieldPath, unit, fieldName, true);
 
                 // Add the field-level JavaDoc
                 final FieldLocation fieldLocation =
@@ -409,26 +431,7 @@ public class JavacJavaDocExtractor {
                 final List<? extends AnnotationTree> annotations =
                         method.getModifiers().getAnnotations();
                 final String methodName = method.getName().toString();
-                String annotatedXmlName = null;
-
-                // Is this method a collection getter, annotated with @XmlElementWrapper?
-                if (harvester.hasAnnotation(XmlElementWrapper.class, annotations, methodPath, unit)) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlElementWrapper.class, "name", annotations, methodPath, unit);
-                    if (annotatedXmlName == null || annotatedXmlName.equals(DEFAULT_VALUE)) {
-                        annotatedXmlName = methodName;
-                    }
-                }
-
-                // Find the XML name if provided within an annotation.
-                if (annotatedXmlName == null) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlElement.class, "name", annotations, methodPath, unit);
-                }
-                if (annotatedXmlName == null) {
-                    annotatedXmlName =
-                            harvester.annotationValue(XmlAttribute.class, "name", annotations, methodPath, unit);
-                }
+                final String annotatedXmlName = xmlNameOf(harvester, annotations, methodPath, unit, methodName, false);
 
                 // Add the method-level JavaDoc
                 final MethodLocation location = new MethodLocation(
@@ -501,7 +504,7 @@ public class JavacJavaDocExtractor {
      */
     private static final class Doc {
 
-        static final Doc EMPTY = new Doc(null, new ArrayList<>());
+        static final Doc EMPTY = new Doc(null, Collections.emptyList());
 
         final String comment;
         final List<Map.Entry<String, String>> tags;
@@ -532,8 +535,12 @@ public class JavacJavaDocExtractor {
         private boolean hasErrorWithin(final ExpressionTree expression, final CompilationUnitTree unit) {
             final long start = trees.getSourcePositions().getStartPosition(unit, expression);
             final long end = trees.getSourcePositions().getEndPosition(unit, expression);
+            if (start == Diagnostic.NOPOS || end == Diagnostic.NOPOS) {
+                return false;
+            }
             for (Diagnostic<? extends JavaFileObject> current : errors) {
                 if (current.getSource() != null
+                        && current.getPosition() != Diagnostic.NOPOS
                         && current.getSource()
                                 .toUri()
                                 .equals(unit.getSourceFile().toUri())
@@ -596,21 +603,59 @@ public class JavacJavaDocExtractor {
          */
         List<String> parameterTypeNames(final TreePath methodPath) {
             final List<String> toReturn = new ArrayList<>();
+            final MethodTree method = (MethodTree) methodPath.getLeaf();
             final Element element = trees.getElement(methodPath);
-            if (element instanceof ExecutableElement) {
-                for (VariableElement current : ((ExecutableElement) element).getParameters()) {
-                    toReturn.add(erasedName(current.asType()));
-                }
-            } else {
-                for (VariableTree current : ((MethodTree) methodPath.getLeaf()).getParameters()) {
-                    toReturn.add(current.getType().toString());
+            final List<? extends VariableElement> parameters =
+                    element instanceof ExecutableElement ? ((ExecutableElement) element).getParameters() : null;
+
+            for (int i = 0; i < method.getParameters().size(); i++) {
+                final TypeMirror type =
+                        parameters == null ? null : parameters.get(i).asType();
+                if (type != null && !isErroneous(type)) {
+                    toReturn.add(erasedName(type));
+                } else {
+                    toReturn.add(writtenName(method.getParameters().get(i).getType(), methodPath.getCompilationUnit()));
                 }
             }
             return toReturn;
         }
 
+        private static boolean isErroneous(final TypeMirror type) {
+            TypeMirror current = type;
+            while (current.getKind() == TypeKind.ARRAY) {
+                current = ((ArrayType) current).getComponentType();
+            }
+            return current.getKind() == TypeKind.ERROR;
+        }
+
+        /**
+         * Names a type javac could not resolve: as written, with generics erased, and a simple name qualified by
+         * the single-type import that declares it.
+         */
+        private String writtenName(final Tree type, final CompilationUnitTree unit) {
+            String name = erasedName(type.toString().replace("...", "[]"));
+            String dimensions = "";
+            while (name.endsWith("[]")) {
+                name = name.substring(0, name.length() - 2);
+                dimensions += "[]";
+            }
+            if (name.indexOf('.') < 0) {
+                for (ImportTree current : unit.getImports()) {
+                    final String imported = current.getQualifiedIdentifier().toString();
+                    if (!current.isStatic() && imported.endsWith("." + name)) {
+                        name = imported;
+                        break;
+                    }
+                }
+            }
+            return name + dimensions;
+        }
+
         private String erasedName(final TypeMirror type) {
-            final String name = type.toString();
+            return erasedName(type.toString());
+        }
+
+        private String erasedName(final String name) {
             final int generics = name.indexOf('<');
             return generics < 0 ? name : name.substring(0, generics) + name.substring(name.lastIndexOf('>') + 1);
         }
@@ -724,26 +769,18 @@ public class JavacJavaDocExtractor {
         }
 
         private AnnotationMirror mirrorOf(final AnnotationTree annotation, final TreePath ownerPath) {
-            final Element element = trees.getElement(ownerPath);
-            if (element == null) {
+            final Element owner = trees.getElement(ownerPath);
+            // The type javac resolved the annotation to; none if it could not, as then it has no mirror either.
+            final Element type = trees.getElement(new TreePath(ownerPath, annotation));
+            if (owner == null || type == null) {
                 return null;
             }
-            // The mirrors of an element come in source order, like the annotations of its tree.
-            final List<? extends AnnotationTree> annotations = annotationsOf(ownerPath.getLeaf());
-            final int index = annotations.indexOf(annotation);
-            final List<? extends AnnotationMirror> mirrors = element.getAnnotationMirrors();
-            return index >= 0 && index < mirrors.size() ? mirrors.get(index) : null;
-        }
-
-        private static List<? extends AnnotationTree> annotationsOf(final Tree owner) {
-            if (owner instanceof ClassTree) {
-                return ((ClassTree) owner).getModifiers().getAnnotations();
-            } else if (owner instanceof MethodTree) {
-                return ((MethodTree) owner).getModifiers().getAnnotations();
-            } else if (owner instanceof VariableTree) {
-                return ((VariableTree) owner).getModifiers().getAnnotations();
+            for (AnnotationMirror current : owner.getAnnotationMirrors()) {
+                if (type.equals(current.getAnnotationType().asElement())) {
+                    return current;
+                }
             }
-            return new ArrayList<>();
+            return null;
         }
 
         private static ExpressionTree attributeExpression(final AnnotationTree annotation, final String name) {
@@ -771,7 +808,7 @@ public class JavacJavaDocExtractor {
 
         InMemorySource(final URI uri, final String source) {
             super(uri, Kind.SOURCE);
-            this.content = source.contains("///") ? JavaDocExtractor.convertMarkdownCommentsToJavadoc(source) : source;
+            this.content = source.contains("///") ? MarkdownComments.toJavadoc(source) : source;
         }
 
         @Override
