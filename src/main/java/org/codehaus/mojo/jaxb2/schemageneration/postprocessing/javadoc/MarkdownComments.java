@@ -30,7 +30,7 @@ final class MarkdownComments {
 
     /**
      * Converts JDK 23+ Markdown documentation comments ({@code ///}) to standard Javadoc
-     * ({@code /** ... *&#47;}) format so that QDox can parse them.
+     * ({@code /** ... *&#47;}) format so that the compiler can parse them.
      *
      * <p>JEP 467 defines Markdown documentation comments as consecutive lines where each line
      * begins with optional whitespace followed by {@code ///}. A group of consecutive {@code ///}
