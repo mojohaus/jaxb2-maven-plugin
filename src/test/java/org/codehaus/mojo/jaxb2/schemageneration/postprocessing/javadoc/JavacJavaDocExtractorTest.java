@@ -1397,6 +1397,63 @@ class JavacJavaDocExtractorTest {
         assertEquals("Shared doc.", result.getJavaDoc("com.example.Multi#b").getComment());
     }
 
+    /**
+     * A constant of another class's nested class (issue #513), reached through a single-type import, the same package
+     * and a type wildcard import, in a type name and in an element name.
+     */
+    @Test
+    void validateConstantOfNestedClassOfOtherClass(@TempDir File tempDir) throws Exception {
+        assertNestedConstantOfOtherClass(new File(tempDir, "single"), "com.other", "import com.other.OtherNames;\n");
+        assertNestedConstantOfOtherClass(new File(tempDir, "same"), "com.example", "");
+        assertNestedConstantOfOtherClass(new File(tempDir, "wildcard"), "com.other", "import com.other.*;\n");
+    }
+
+    private void assertNestedConstantOfOtherClass(
+            final File directory, final String otherPackage, final String otherImport) throws Exception {
+
+        final SearchableDocumentation result = extract(
+                directory,
+                "OtherNames.java",
+                "package " + otherPackage + ";\n" + "public class OtherNames {\n"
+                        + "    public static class Inner {\n"
+                        + "        public static final String IMPORTED = \"InnerXmlType\";\n"
+                        + "        public static final String ELEMENT = \"innerElement\";\n" + "    }\n" + "}\n",
+                "NestedUser.java",
+                "package com.example;\n" + otherImport + "import jakarta.xml.bind.annotation.XmlElement;\n"
+                        + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "@XmlType(name = OtherNames.Inner.IMPORTED)\n" + "public class NestedUser {\n"
+                        + "    /** Field doc. */\n" + "    @XmlElement(name = OtherNames.Inner.ELEMENT)\n"
+                        + "    private String field;\n" + "}\n");
+
+        assertRenamedTo(result, "InnerXmlType");
+        final JavaDocData fieldDoc = result.getJavaDoc("com.example.InnerXmlType#innerElement");
+        assertNotNull(fieldDoc, "Expected com.example.InnerXmlType#innerElement in " + result.getPaths());
+        assertEquals("Field doc.", fieldDoc.getComment());
+    }
+
+    /**
+     * A constant inherited from a superclass or an interface resolves by its simple name and through the subclass.
+     */
+    @Test
+    void validateInheritedConstants(@TempDir File tempDir) throws Exception {
+        final SearchableDocumentation result = extract(
+                tempDir,
+                "com/example/BaseNames.java",
+                "package com.example;\n" + "public class BaseNames {\n"
+                        + "    public static final String FROM_SUPER = \"SuperXmlType\";\n" + "}\n",
+                "com/example/IfaceNames.java",
+                "package com.example;\n" + "public interface IfaceNames {\n"
+                        + "    String FROM_IFACE = \"IfaceXmlType\";\n" + "}\n",
+                "com/example/SuperUser.java",
+                "package com.example;\n" + "import jakarta.xml.bind.annotation.XmlType;\n"
+                        + "public class SuperUser extends BaseNames implements IfaceNames {\n"
+                        + "    @XmlType(name = FROM_SUPER)\n" + "    public static class A {}\n"
+                        + "    @XmlType(name = SuperUser.FROM_IFACE)\n" + "    public static class B {}\n" + "}\n");
+
+        assertRenamedTo(result, "SuperXmlType");
+        assertRenamedTo(result, "IfaceXmlType");
+    }
+
     private static void assertRenamedTo(final SearchableDocumentation result, final String xmlTypeName) {
         final ClassLocation loc = result.getLocation("com.example." + xmlTypeName);
         assertNotNull(loc, "Expected a location for com.example." + xmlTypeName + " in " + result.getPaths());
