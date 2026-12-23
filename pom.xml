@@ -125,7 +125,7 @@
     <asm.version>9.11.1</asm.version>
 
     <!-- Test scope dependencies' versions -->
-    <xmlunit.version>2.14.0</xmlunit.version>
+    <xmlunit.version>2.14.1</xmlunit.version>
     <project.build.outputTimestamp>2026-12-06T02:15:53Z</project.build.outputTimestamp>
   </properties>
 
