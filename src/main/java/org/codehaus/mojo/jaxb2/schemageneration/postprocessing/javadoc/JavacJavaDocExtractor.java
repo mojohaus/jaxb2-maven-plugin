@@ -218,6 +218,9 @@ public class JavacJavaDocExtractor {
     public SearchableDocumentation process() {
 
         final SortedMap<SortableLocation, JavaDocData> dataHolder = new TreeMap<>();
+        if (sources.isEmpty()) {
+            return new ReadOnlySearchableDocumentation(dataHolder);
+        }
 
         final JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
