@@ -25,6 +25,9 @@ updates:
         versions: [">= 10.0"]
       - dependency-name: "se.jguru.shared.algorithms.api:jguru-shared-algorithms-api"
         versions: [">= 0.13.0"]
+      # istack 4.2.1 is Java 17 bytecode; the plugin runs on Java 11
+      - dependency-name: "com.sun.istack:istack-commons-runtime"
+        versions: [">= 4.2.1"]
       # Maven Resolver 2.x targets Maven 4
       - dependency-name: "org.apache.maven.resolver:*"
         versions: [">= 2.0"]
