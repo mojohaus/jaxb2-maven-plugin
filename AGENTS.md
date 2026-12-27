@@ -1,8 +1,5 @@
 # Agent guide for jaxb2-maven-plugin
 
-This file is for automated agents and human contributors working on this repository. It records
-what the code and the POMs do not make obvious.
-
 ## Layout
 
 This is a single-module Maven plugin. The goals are `xjc` and `testXjc` (`XjcMojo`, `TestXjcMojo`,
@@ -26,6 +23,9 @@ The XJC and Schemagen tools are not taken from the JDK; they come in as the `jax
   the plugin's configuration API.
 
 ## Unit tests
+
+For generation fixes, identify the goal and binding version. Use a minimal input and compare the
+generated source or schema before and after the fix.
 
 - Unit tests use JUnit 5, under `src/test/java`. Test inputs are in `src/test/resources/testdata` and
   `src/test/resources/testschemas`; use `@TempDir` for anything a test writes.
@@ -68,8 +68,7 @@ The XJC and Schemagen tools are not taken from the JDK; they come in as the `jax
 
 ## Documentation updates
 
-A change that users or contributors can notice ships with the documentation it affects, in the
-same pull request. A refactor with no visible effect needs none.
+Update affected docs in the same PR for user or contributor changes. Internal refactors need no docs.
 
 - A new goal or parameter, or a changed default: the mojo Javadoc, which becomes the goal page, and
   the goal list in `src/site/markdown/index.md`.
@@ -79,14 +78,12 @@ same pull request. A refactor with no visible effect needs none.
   `jakarta.xml.bind` namespace.
 - A page added, removed or renamed: the menu in `src/site/site.xml` and the examples table in
   `index.md`. Never rename a published page; its URL is linked from elsewhere.
-- The Maven or Java requirement, or how to build and release: `README.md`.
-- A new convention, build gate or test fixture: this file.
+- Keep requirements, build and release steps in `README.md`.
+- Record new conventions, gates and fixtures here.
 
 Check the result with `mvn site` and open `target/site/index.html`.
 
 ## Pull requests
 
-- Squash and rebase merges are enabled; merge commits are not. Release Drafter, through the shared
-  release-drafter workflow, builds the release notes from pull request titles and labels, so the title should
-  describe the change for a user.
+- Squash or rebase only. Release Drafter uses PR titles and labels, so describe the change for users.
 
