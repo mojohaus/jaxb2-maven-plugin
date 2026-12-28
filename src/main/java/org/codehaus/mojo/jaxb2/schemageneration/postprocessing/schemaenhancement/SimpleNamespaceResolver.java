@@ -78,7 +78,7 @@ public class SimpleNamespaceResolver implements NamespaceContext {
         try (Reader reader = new FileReader(xmlFile)) {
             initialize(reader);
         } catch (FileNotFoundException e) {
-            throw new IllegalArgumentException("File [" + xmlFile + "] could not be found.");
+            throw new IllegalArgumentException("File [" + xmlFile + "] could not be found.", e);
         } catch (IOException e) {
             throw new IllegalArgumentException("This should never happen...", e);
         }
