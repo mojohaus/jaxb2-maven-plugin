@@ -28,3 +28,7 @@ assert addressTypeCompiled.exists()
 
 File addressTypeCopiedSource = new File(basedir,'target/classes/com/example/myschema/AddressType.java')
 assert !addressTypeCopiedSource.exists()
+
+// The second build must have skipped generation; otherwise it doesn't test what it is meant to test.
+File buildLog = new File(basedir,'build.log')
+assert buildLog.text.contains('No changes detected in schema or binding files - skipping JAXB generation.')
