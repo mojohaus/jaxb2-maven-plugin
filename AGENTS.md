@@ -53,6 +53,10 @@ generated source or schema before and after the fix.
   anything other than `true` or `null`, so a trailing `list.each { }` fails the test; use a `for`
   loop.
 
+- `xjc-main` and `xjc-test` build twice, the second time without `clean` (`invoker.goals.1` and
+  `invoker.goals.2` in `invoker.properties`), to check that the generated sources are still compiled
+  when generation is skipped.
+
 ## Continuous integration
 
 - `.github/workflows/maven.yml` calls the MojoHaus `maven-verify.yml` workflow in `mojohaus/.github`.
